@@ -1,11 +1,12 @@
 #include "input.h"
+#include <cmath> 
 #include "boo.h"
 #include "log.h"
-#include "core/view/view.h"
 #include "core/game.h"
 #include "core/scene/node.h"
 #include "core/scene/node-2d.h"
 #include "core/scene/scene.h"
+#include "core/screen/screen.h"
 #include "core/math/mat4.h"
 #include "core/math/vec3.h"
 
@@ -13,9 +14,6 @@ namespace Boo
 {
 
 	Input::Input() : _cursorX(0.0), _cursorY(0.0), _inputId(0)
-	{
-	}
-	void Input::init()
 	{
 	}
 	/**
@@ -26,19 +24,21 @@ namespace Boo
 	 */
 	void Input::_emitMouseButton(int button, int action, int mods)
 	{
+		float logicalWidth = screen->getLogicalWidth();
+		float logicalHeight = screen->getLogicalHeight();
 		this->_mouseButton = button;
 		this->_mouseMods = mods;
-		if (this->_cursorX < -view->getWidth() / 2.0 || this->_cursorX > view->getWidth() / 2.0)
+		if (this->_cursorX < -logicalWidth / 2.0 || this->_cursorX > logicalWidth / 2.0)
 		{
 			return;
 		}
-		if (this->_cursorY < -view->getHeight() / 2.0 || this->_cursorY > view->getHeight() / 2.0)
+		if (this->_cursorY < -logicalHeight / 2.0 || this->_cursorY > logicalHeight / 2.0)
 		{
 			return;
 		}
 		if (action == 1)
 		{
-			this->_emitInputMouseDown();
+			//this->_emitInputMouseDown();
 			if (this->_mouseButton == 0)
 			{
 				this->_emitNodeTouchStart();
@@ -47,7 +47,7 @@ namespace Boo
 		else if (action == 0)
 		{
 			// 触摸板释放事件
-			this->_emitInputMouseUp();
+			//this->_emitInputMouseUp();
 			if (this->_mouseButton == 0)
 			{
 				this->_emitNodeTouchEnd();
@@ -61,21 +61,22 @@ namespace Boo
 	 */
 	void Input::_emitMouseMove(double xpos, double ypos)
 	{
-		this->_cursorX = xpos - view->getWidth() / 2.0;
-		this->_cursorY = view->getHeight() / 2.0 - ypos;
-		if (this->_cursorX < -view->getWidth() / 2.0 || this->_cursorX > view->getWidth() / 2.0)
+		float logicalWidth = screen->getLogicalWidth();
+		float logicalHeight = screen->getLogicalHeight();
+		this->_cursorX = xpos - logicalWidth / 2.0;
+		this->_cursorY = logicalHeight / 2.0 - ypos;
+		if (this->_cursorX < -logicalWidth / 2.0 || this->_cursorX > logicalWidth / 2.0)
 		{
 			return;
 		}
-		if (this->_cursorY < -view->getHeight() / 2.0 || this->_cursorY > view->getHeight() / 2.0)
+		if (this->_cursorY < -logicalHeight / 2.0 || this->_cursorY > logicalHeight / 2.0)
 		{
 			return;
 		}
-		const Mat4 &fitMatrix = view->getFitMatrix();
-		this->_uiCursorX = this->_cursorX / fitMatrix.getM0();
-		this->_uiCursorY = this->_cursorY / fitMatrix.getM5();
+		const Mat4 &fitMatrix = screen->getLogicalFitDesignMatrix();
+		this->_uiCursorX = this->_cursorX * fitMatrix.getM0();
+		this->_uiCursorY = this->_cursorY * fitMatrix.getM5();
 		// 触摸板移动事件
-		this->_emitInputMouseMove();
 		this->_emitNodeTouchMove();
 	}
 	/**
@@ -103,7 +104,7 @@ namespace Boo
 	 */
 	void Input::_emitKey(int key, int scancode, int action, int mods)
 	{
-		std::cout << "Input::emitKey  key: " << key << " scancode: " << scancode << " action: " << action << " mods: " << mods << std::endl;
+
 	}
 	/**
 	 * @brief 触摸事件
@@ -113,21 +114,25 @@ namespace Boo
 	 */
 	void Input::_emitTouch(int action, float x, float y)
 	{
-		this->_cursorX = x - view->getWidth() / 2.0;
-		this->_cursorY = view->getHeight() / 2.0 - y;
-		if (this->_cursorX < -view->getWidth() / 2.0 || this->_cursorX > view->getWidth() / 2.0)
+		float logicalWidth = screen->getLogicalWidth();
+		float logicalHeight = screen->getLogicalHeight();
+//		LOGI("Input::_emitTouch  logicalWidth: %f, logicalHeight: %f", logicalWidth, logicalHeight);
+		this->_cursorX = x - logicalWidth / 2.0;
+		this->_cursorY = logicalHeight / 2.0 - y;
+		if (this->_cursorX < -logicalWidth / 2.0 || this->_cursorX > logicalWidth / 2.0)
 		{
 			return;
 		}
-		if (this->_cursorY < -view->getHeight() / 2.0 || this->_cursorY > view->getHeight() / 2.0)
+		if (this->_cursorY < -logicalHeight / 2.0 || this->_cursorY > logicalHeight / 2.0)
 		{
 			return;
 		}
-		const Mat4 &fitMatrix = view->getFitMatrix();
-		this->_uiCursorX = this->_cursorX / fitMatrix.getM0();
-		this->_uiCursorY = this->_cursorY / fitMatrix.getM5();
-		// 触摸板移动事件
-
+//		LOGI("Input::_emitTouch  action: %d, x: %f, y: %f", action,this->_cursorX, this->_cursorY);
+		
+		const Mat4 &fitMatrix = screen->getLogicalFitDesignMatrix();
+		this->_uiCursorX = this->_cursorX * fitMatrix.getM0();
+		this->_uiCursorY = this->_cursorY * fitMatrix.getM5();
+//		LOGI("Input::_emitTouch  uiCursorX: %f, uiCursorY: %f", this->_uiCursorX, this->_uiCursorY);
 		if (action == 0)
 		{
 			this->_emitNodeTouchStart();
@@ -208,18 +213,27 @@ namespace Boo
 			scrollStruct.func(scrollStruct.event);
 		}
 	}
-	void Input::_disposeInputNode(Node2D *node, std::vector<Node2D *> &nodes)
+	void Input::_disposeInputNode(Node2D *node, std::vector<Node2D *> &nodes, bool isStart)
 	{
 		// 触摸板事件处理
 		Node2D *node2d = dynamic_cast<Node2D *>(node);
 		if (node2d != nullptr && node2d->getActive())
 		{
-			if ((node2d->inHitMask(this->_uiCursorX, this->_uiCursorY)))
-			{
-				nodes.push_back(node2d);
-				for (auto &child : node2d->getChildren())
+			if (isStart) {
+				if ((node2d->inHitMask(this->_uiCursorX, this->_uiCursorY)))
 				{
-					this->_disposeInputNode(dynamic_cast<Node2D *>(child), nodes);
+					nodes.push_back(node2d);
+					for (auto& child : node2d->getChildren())
+					{
+						this->_disposeInputNode(dynamic_cast<Node2D*>(child), nodes, isStart);
+					}
+				}
+			}
+			else {
+				nodes.push_back(node2d);
+				for (auto& child : node2d->getChildren())
+				{
+					this->_disposeInputNode(dynamic_cast<Node2D*>(child), nodes, isStart);
 				}
 			}
 		}
@@ -230,7 +244,7 @@ namespace Boo
 		Scene *scene = game->getScene();
 		Node2D *root = scene->getRoot2D();
 		std::vector<Node2D *> nodes;
-		this->_disposeInputNode(root, nodes);
+		this->_disposeInputNode(root, nodes,true);
 		// 反向遍历，处理事件
 		for (int i = nodes.size() - 1; i >= 0; i--)
 		{
@@ -242,8 +256,8 @@ namespace Boo
 				continue;
 			}
 			uint64_t id = this->_nodeTouchStartIDMap[nodeUuid];
-			FNodeTouchStruct &inputStruct = this->_nodeTouchMap[id];
-			if (inputStruct.type != 1)
+			FNodeTouchStruct &inputStartStruct = this->_nodeTouchMap[id];
+			if (inputStartStruct.type != 1)
 			{
 				continue;
 			}
@@ -252,22 +266,30 @@ namespace Boo
 			{
 				continue;
 			}
+			inputStartStruct.isTouch = true;
+			//将当前节点绑定的move和end激活
+			id = this->_nodeTouchMoveIDMap[nodeUuid];
+			FNodeTouchStruct& inputMoveStruct = this->_nodeTouchMap[id];
+			inputMoveStruct.isTouch = true;
+			id = this->_nodeTouchEndIDMap[nodeUuid];
+			FNodeTouchStruct& inputEndStruct = this->_nodeTouchMap[id];
+			inputEndStruct.isTouch = true;
+
 			Vec3 worldPos(this->_uiCursorX, this->_uiCursorY, 1.0f);
 			const Mat4 &worldMat = node2d->getWorldMatrix();
 			Mat4 localMat;
 			Mat4::inverse(worldMat, localMat);
 			Vec3 localPos;
 			Mat4::multiplyVec3(localMat, worldPos, localPos);
-			inputStruct.event.x = localPos.getX();
-			inputStruct.event.y = localPos.getY();
-			inputStruct.event.worldX = this->_uiCursorX;
-			inputStruct.event.worldY = this->_uiCursorY;
-			inputStruct.event.viewX = this->_cursorX;
-			inputStruct.event.viewY = this->_cursorY;
-			inputStruct.func(inputStruct.event);
-
+			inputStartStruct.event.x = localPos.getX();
+			inputStartStruct.event.y = localPos.getY();
+			inputStartStruct.event.worldX = this->_uiCursorX;
+			inputStartStruct.event.worldY = this->_uiCursorY;
+			// inputStartStruct.event.viewX = this->_cursorX;
+			// inputStartStruct.event.viewY = this->_cursorY;
+			inputStartStruct.func(inputStartStruct.event);
 			// 拦截事件,直接停止处理
-			if (inputStruct.isIntercept)
+			if (inputStartStruct.event.isIntercept)
 			{
 				break;
 			}
@@ -296,11 +318,14 @@ namespace Boo
 			{
 				continue;
 			}
-			bool isIn = node2d->inHitOnNode(this->_uiCursorX, this->_uiCursorY);
-			if (!isIn)
-			{
+			if (!inputStruct.isTouch) {
 				continue;
 			}
+			bool isIn = node2d->inHitOnNode(this->_uiCursorX, this->_uiCursorY);
+		/*	 if (!isIn)
+			 {
+			 	continue;
+			 }*/
 			Vec3 worldPos(this->_uiCursorX, this->_uiCursorY, 1.0f);
 			const Mat4 &worldMat = node2d->getWorldMatrix();
 			Mat4 localMat;
@@ -311,16 +336,18 @@ namespace Boo
 			inputStruct.event.y = localPos.getY();
 			inputStruct.event.worldX = this->_uiCursorX;
 			inputStruct.event.worldY = this->_uiCursorY;
-			inputStruct.event.viewX = this->_cursorX;
-			inputStruct.event.viewY = this->_cursorY;
+			inputStruct.event.isIn = isIn;
+			// inputStruct.event.viewX = this->_cursorX;
+			// inputStruct.event.viewY = this->_cursorY;
 			inputStruct.func(inputStruct.event);
 
 			// 拦截事件,直接停止处理
-			if (inputStruct.isIntercept)
+			if (inputStruct.event.isIntercept)
 			{
 				break;
 			}
 		}
+		
 	}
 	void Input::_emitNodeTouchEnd()
 	{
@@ -345,11 +372,14 @@ namespace Boo
 			{
 				continue;
 			}
-			bool isIn = node2d->inHitOnNode(this->_uiCursorX, this->_uiCursorY);
-			if (!isIn)
-			{
+			if (!inputStruct.isTouch) {
 				continue;
 			}
+			bool isIn = node2d->inHitOnNode(this->_uiCursorX, this->_uiCursorY);
+			/*if (!isIn)
+			{
+				continue;
+			}*/
 			Vec3 worldPos(this->_uiCursorX, this->_uiCursorY, 1.0f);
 			const Mat4 &worldMat = node2d->getWorldMatrix();
 			Mat4 localMat;
@@ -360,15 +390,21 @@ namespace Boo
 			inputStruct.event.y = localPos.getY();
 			inputStruct.event.worldX = this->_uiCursorX;
 			inputStruct.event.worldY = this->_uiCursorY;
-			inputStruct.event.viewX = this->_cursorX;
-			inputStruct.event.viewY = this->_cursorY;
+			// inputStruct.event.viewX = this->_cursorX;
+			// inputStruct.event.viewY = this->_cursorY;
+			inputStruct.event.isIn = isIn;
 			inputStruct.func(inputStruct.event);
 			// 拦截事件,直接停止处理
-			if (inputStruct.isIntercept)
+			if (inputStruct.event.isIntercept)
 			{
 				break;
 			}
 		}
+		for (auto& [id, inputStruct] : this->_nodeTouchMap)
+		{
+			inputStruct.isTouch = false;
+		}
+
 	}
 	uint64_t Input::onMouseScroll(std::function<void(FInputScrollEvent &)> func)
 	{
@@ -466,11 +502,12 @@ namespace Boo
 	{
 		this->_mouseButtonMap.erase(id);
 	}
-	uint64_t Input::onNodeTouchStart(Node2D *node, std::function<void(FNodeTouchEvent &)> func, bool isIntercept)
+	uint64_t Input::onNodeTouchStart(Node2D *node, std::function<void(FNodeTouchEvent &)> func, Component* target, bool isIntercept)
 	{
 		if(node==nullptr){
 			return 0;
 		}
+		
 		uint64_t id = ++this->_inputId;
 		FNodeTouchEvent event;
 		event.id = id;
@@ -478,18 +515,21 @@ namespace Boo
 		event.y = 0;
 		event.worldX = 0;
 		event.worldY = 0;
+		event.isIntercept = isIntercept;
+		// event.isIn = false;
 		FNodeTouchStruct inputStruct;
 		inputStruct.func = func;
 		inputStruct.id = id;
 		inputStruct.event = event;
+		inputStruct.isTouch = false;
 		inputStruct.type = 1;
-		inputStruct.isIntercept = isIntercept;
 		inputStruct.node = node;
+		inputStruct.targetUUID = target!=nullptr?target->getUuid():"";
 		this->_nodeTouchMap[id] = inputStruct;
 		this->_nodeTouchStartIDMap[node->getUuid()] = id;
 		return id;
 	}
-	uint64_t Input::onNodeTouchMove(Node2D *node, std::function<void(FNodeTouchEvent &)> func, bool isIntercept)
+	uint64_t Input::onNodeTouchMove(Node2D *node, std::function<void(FNodeTouchEvent &)> func, Component* target, bool isIntercept)
 	{
 		if(node==nullptr){
 			return 0;
@@ -501,18 +541,21 @@ namespace Boo
 		event.y = 0;
 		event.worldX = 0;
 		event.worldY = 0;
+		event.isIntercept = isIntercept;
+		event.isIn = false;
 		FNodeTouchStruct inputStruct;
 		inputStruct.func = func;
 		inputStruct.id = id;
 		inputStruct.event = event;
 		inputStruct.type = 2;
-		inputStruct.isIntercept = isIntercept;
+		inputStruct.isTouch = false;
 		inputStruct.node = node;
+		inputStruct.targetUUID = target!=nullptr?target->getUuid():"";
 		this->_nodeTouchMap[id] = inputStruct;
 		this->_nodeTouchMoveIDMap[node->getUuid()] = id;
 		return id;
 	}
-	uint64_t Input::onNodeTouchEnd(Node2D *node, std::function<void(FNodeTouchEvent &)> func, bool isIntercept)
+	uint64_t Input::onNodeTouchEnd(Node2D *node, std::function<void(FNodeTouchEvent &)> func, Component* target, bool isIntercept)
 	{
 		if(node==nullptr){
 			return 0;
@@ -524,13 +567,16 @@ namespace Boo
 		event.y = 0;
 		event.worldX = 0;
 		event.worldY = 0;
+		event.isIntercept = isIntercept;
+		event.isIn = false;
 		FNodeTouchStruct inputStruct;
 		inputStruct.func = func;
 		inputStruct.id = id;
 		inputStruct.event = event;
 		inputStruct.type = 0;
-		inputStruct.isIntercept = isIntercept;
+		inputStruct.isTouch = false;
 		inputStruct.node = node;
+		inputStruct.targetUUID = target!=nullptr?target->getUuid():"";
 		this->_nodeTouchMap[id] = inputStruct;
 		this->_nodeTouchEndIDMap[node->getUuid()] = id;
 		return id;
@@ -558,7 +604,7 @@ namespace Boo
 		}
 		else
 		{
-			LOGW("[Input]:offNodeTouch:: %s, %s, inputStruct.type is not 1, 0, 2", node->getName().c_str(), id);
+			LOGW("[Boo:Input]::Invalid input type for node '%s' (id: %llu)", node->getName().c_str(), static_cast<unsigned long long>(id));
 			return;
 		}
 	}

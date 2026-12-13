@@ -1,18 +1,16 @@
 #include "bmfont-asset.h"
 #include "log.h"
-#include "boo.h"
 #include "core/util/xlm-util.h"
+#include "core/asset/asset-manager.h"
+#include "core/asset/texture-asset.h"
+
 namespace Boo
 {
-    BMFontAsset::BMFontAsset() : Asset()
+    BMFontAsset::BMFontAsset(AssetManager *manager) : Asset(manager)
     {
         this->_type = EAssetType::BMFont;
     }
-    BMFontAsset::BMFontAsset(std::string uuid) : Asset(uuid)
-    {
-        this->_type = EAssetType::BMFont;
-    }
-    BMFontAsset::BMFontAsset(std::string uuid, std::string path, std::string name) : Asset(uuid, path, name)
+    BMFontAsset::BMFontAsset(AssetManager *manager, std::string path, std::string name) : Asset(manager, path, name)
     {
         this->_type = EAssetType::BMFont;
     }
@@ -29,10 +27,9 @@ namespace Boo
         this->_glyphs.clear();
         this->_parseContent(bmFontContent);
         if(this->_fontSize<=0||this->_lineHeight<=0||this->_glyphs.size()<=0){
-            LOGW("BMFontAsset::parse fnt fail..");
+            LOGE("[Boo:BMFontAsset]::Failed to parse BMFont file");
             return;
         }
-        LOGI("BMFontAsset::parse fnt success..");
         this->_parseBMPageTexture();
     }
     void BMFontAsset::_parseContent(std::string &bmFontContent)
@@ -57,7 +54,7 @@ namespace Boo
         doc.Parse(bmFontContent.c_str());
         if (doc.ErrorID() != tinyxml2::XML_SUCCESS)
         {
-            LOGE("BMFont XML解析失败");
+            LOGE("[Boo:BMFontAsset]::Failed to parse BMFont XML");
             return;
         }
         // 获取根节点
@@ -76,8 +73,6 @@ namespace Boo
         int textureHeight = common->IntAttribute("scaleH");
         this->_lineHeight = lineHeight;
         this->_base = base;
-        this->_textureWidth = textureWidth;
-        this->_textureHeight = textureHeight;
         // 读取 page 属性
         // 2. 读取 pages 信息（纹理文件列表）
         auto *pagesNode = font->FirstChildElement("pages");
@@ -154,8 +149,8 @@ namespace Boo
             else if (line.find("common") == 0)
             {
                 std::sscanf(line.c_str(),
-                            "common lineHeight=%d base=%d scaleW=%d scaleH=%d",
-                            &this->_lineHeight, &this->_base, &this->_textureWidth, &this->_textureHeight);
+                            "common lineHeight=%d base=%d",
+                            &this->_lineHeight, &this->_base);
                 // std::cout << "lineHeight: " << this->_lineHeight << ", base: " << this->_base << ", textureWidth: " << this->_textureWidth << ", textureHeight: " << this->_textureHeight << std::endl;
             }
             // 解析 page 行
@@ -212,14 +207,14 @@ namespace Boo
             {
                 texturePath = (std::filesystem::path(this->_path).parent_path() / texturePath).string();
             }
-            Asset *asset = assetManager->getAsset(texturePath, true);
+            Asset *asset = this->_manager->loadAsset(texturePath);
             if (asset)
             {
                 page.texture = static_cast<TextureAsset *>(asset);
             }
             else
             {
-                printf("加载BMFontPage纹理 %s 失败\n", texturePath.c_str());
+                LOGE("[Boo:BMFontAsset]::Failed to load texture: %s", texturePath.c_str());
             }
         }
     }
@@ -230,36 +225,28 @@ namespace Boo
     const float BMFontAsset::getCharWidth(wchar_t ch)
     {
         int id = ch;
-        if (this->_glyphs.find(id) == this->_glyphs.end())
-        {
+        auto it=this->_glyphs.find(id);
+        if(it==this->_glyphs.end()){
             return 0.0f;
         }
-        return this->_glyphs[id].xadvance;
+        return it->second.xadvance;
     }
     BMGlyphData BMFontAsset::getGlyphData(wchar_t ch)
     {
         int id = ch;
-        if (this->_glyphs.find(id) == this->_glyphs.end())
-        {
+        auto it=this->_glyphs.find(id);
+        if(it==this->_glyphs.end()){
             return BMGlyphData();
         }
-        return this->_glyphs[id];
+        return it->second;
     }
     const float BMFontAsset::getLineHeight()
     {
         return this->_lineHeight;
     }
-    TextureAsset *BMFontAsset::getTexture()
+    BMFontPage BMFontAsset::getPage(int pageId)
     {
-        return this->_pageFiles[0].texture;
-    }
-    const int BMFontAsset::getTextureWidth()
-    {
-        return this->_textureWidth;
-    }
-    const int BMFontAsset::getTextureHeight()
-    {
-        return this->_textureHeight;
+        return this->_pageFiles[pageId];
     }
     void BMFontAsset::destroy()
     {

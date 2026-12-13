@@ -2,9 +2,17 @@
 #include "core/component/component.h"
 #include "core/component/component-register.h"
 #include "core/scene/node-type.h"
-class GfxRenderTexture;
+#include "core/math/mat4.h"
+#include "core/math/vec3.h"
+#include "core/math/quat.h"
+namespace BooGfx{
+    class GfxRendererCamera;
+    class GfxRenderTexture;
+};
 namespace Boo
 {
+    class MaterialAsset;
+    class MeshAsset;
     enum class ECameraProjection
     {
         /**
@@ -25,6 +33,8 @@ namespace Boo
     {
     public:
     private:
+        int _width = 0;
+        int _height = 0;
         /**
          * 相机渲染优先级
          * 优先级越低，越先渲染
@@ -34,6 +44,7 @@ namespace Boo
          * 相机是否可见
          */
         int _groupIds = 1;
+
         /**
          * 相机类型
          * 0：正交相机
@@ -56,20 +67,19 @@ namespace Boo
          * 相机正交高度
          */
         float _orthoHeight = 1.0f;
+
+    private:
+        Mat4 _uiMat = Mat4::identity();
         /**
-         * 相机是否在屏幕上
+         * 相机材质
          */
-        bool _isOnScreen = false;
+        MaterialAsset *_material = nullptr;
+        /**
+         * 相机网格
+         */
+        MeshAsset *_mesh = nullptr;
 
     protected:
-        /**
-         * 视图矩阵
-         * 将3D世界空间 → 3D相机空间
-         * 作用：将世界坐标变换到摄像机/观察空间
-         * 定义：摄像机的位置、朝向、上方向
-         * 本质：世界到摄像机的变换矩阵
-         */
-        Mat4 _matView = Mat4::identity();
         /**
          * 投影矩阵
          * 将3D观察空间 → 2D裁剪空间（NDC空间：-1到1）
@@ -79,7 +89,15 @@ namespace Boo
          * 类型：透视投影（3D）或正交投影（2D/UI）
          */
         Mat4 _matProj = Mat4::identity();
-        void _createRenderPipeline();
+        /**
+         * 视图矩阵
+         * 将3D世界空间 → 3D相机空间
+         * 作用：将世界坐标变换到摄像机/观察空间
+         * 定义：摄像机的位置、朝向、上方向
+         * 本质：世界到摄像机的变换矩阵
+         */
+        Mat4 _matView = Mat4::identity();
+
         /**
          * @brief 更新视图矩阵
          *
@@ -90,34 +108,37 @@ namespace Boo
          *
          */
         void _updateProjectionMatrix();
-
+    private:
+        /**
+         * 相机渲染相机
+         */
+        BooGfx::GfxRendererCamera *_rendererCamera = nullptr;
+        /**
+         * 相机渲染目标
+         */
+        BooGfx::GfxRenderTexture *_renderTexture = nullptr;
+        
     public:
         Camera(std::string name, Node *node, std::string uuid = "");
         void OnAwake() override;
         void OnEnable() override;
-        void setProperty(json &data) override;
-        /**
-         * @brief 设置相机是否在屏幕上
-         *
-         * @param isOnScreen
-         */
-        void setIsOnScreen(bool isOnScreen);
-        bool getIsOnScreen();
         void setPriority(int priority);
         int getPriority();
+        BooGfx::GfxRendererCamera *getRendererCamera();
+
         void setGroupIDs(int groupIDs);
         void addGroupID(int groupID);
         void addGroupID(ENodeGroup groupID);
         int getGroupIDs();
         void setProjection(ECameraProjection projection);
-        void updateViewSize();
+        void resize(const int width, const int height);
         void Update(float deltaTime) override;
         void LateUpdate(float deltaTime) override;
-        virtual void Render();
+        void RenderBefore();
+        void RenderPresent(BooGfx::GfxRendererCamera *target);
         void OnDisable() override;
         void OnDestroy() override;
-        void destroy() override;
-        ~Camera();
+        ~Camera() override;
     };
     REGISTER_COMPONENT(Camera, "Camera Component");
 } // namespace Boo

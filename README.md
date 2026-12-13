@@ -14,6 +14,8 @@
 ---
 ## 引擎网站
 
+- **开发知识手册**：[按模块与技术点查阅](file/docs/README.md)（原理、方案、问题与结局）
+
 - **引擎网站**: [Boo-Engine](https://carlosyzy.github.io/)
 
 ## 联系方式

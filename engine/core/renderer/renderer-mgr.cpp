@@ -1,15 +1,24 @@
 
 #include "renderer-mgr.h"
-#include "core/renderer/camera.h"
-#include "core/renderer/3d/mesh-renderer.h"
-#include "core/renderer/ui/ui-renderer.h"
-#include "core/renderer/ui/ui-mask.h"
+#include "log.h"
+#include "boo.h"
+#include "core/scene/scene.h"
 #include "core/scene/node.h"
 #include "core/scene/node-2d.h"
 #include "core/scene/node-3d.h"
-#include "core/scene/scene.h"
-#include "log.h"
-
+#include "core/renderer/camera.h"
+#include "core/renderer/renderer.h"
+#include "core/renderer/ui/ui-mask.h"
+#include "core/renderer/ui/ui-sprite.h"
+#include "core/renderer/ui/ui-bmfont-text.h"
+#include "core/renderer/3d/mesh-renderer.h"
+#include "core/renderer/3d/sky-component.h"
+#include "core/asset/material-asset.h"
+#include "core/asset/mesh-asset.h"
+#include "core/screen/screen.h"
+#include "core/gfx/gfx-manager.h"
+#include "core/gfx/renderer/gfx-renderer-camera.h"
+#include "core/util/uuid-util.h"
 namespace Boo
 {
 
@@ -20,10 +29,77 @@ namespace Boo
     }
     RendererMgr::RendererMgr()
     {
+        this->_uuid = UuidUtil::generateUUID();
+        this->_matView = Mat4::identity();
+        this->_matProj = Mat4::identity();
+        this->_initialized= false;
     }
     void RendererMgr::init()
     {
+        this->_initialized= true;
+        this->_width = screen->getPhysicalWidth();
+        this->_height = screen->getPhysicalHeight();
+
+        this->_initDefaultMaterial();
+        this->_initDefaultMesh();
+        this->_initViewMatrix();
+        this->_updateProjMatrix();
+        this->_rendererCamera = BooGfx::GfxManager::getInstance()->createRendererCamera(this->_uuid, "present");
+
     }
+    void RendererMgr::_initDefaultMaterial(){
+        // 创建rt离屏纹理上屏材质
+        MaterialAsset *mtl = dynamic_cast<MaterialAsset *>(assetManager->getAsset(AssetBuiltinMaterial::UI));
+        this->_material = assetManager->cloneMaterial(mtl);
+        this->_material->setTexture("builtin::splash.png");
+    }
+    void RendererMgr::_initDefaultMesh(){
+        // 创建rt离屏渲染网格
+        this->_mesh = dynamic_cast<MeshAsset *>(assetManager->getAsset(AssetBuiltinMesh::UI));
+    }
+    void RendererMgr::_initViewMatrix()
+    {
+        // 1. 获取节点世界矩阵的逆作为初始视图矩阵
+        const Mat4 &worldMat = Mat4::identity();
+        Mat4::inverse(worldMat, this->_matView);
+        // 2. 从逆矩阵中提取 forward 向量（第2列的负值）
+        // 列主序: m[col*4+row]
+        // m02 = 第0列第2行, m06 = 第1列第2行, m10 = 第2列第2行
+        Vec3 forward;
+        forward.setX(-this->_matView.getM2());
+        forward.setY(-this->_matView.getM6());
+        forward.setZ(-this->_matView.getM10());
+        // 3. 移除缩放: matView = matView × ScaleMatrix
+        const Vec3 &worldScale{1.0, 1.0, 1.0};
+        Mat4 scaleMat;
+        scaleMat.scale(worldScale);
+        Mat4 tempMat;
+        Mat4::multiply(this->_matView, scaleMat, tempMat);
+        this->_matView = tempMat;
+    }
+    void RendererMgr::resize(const int width, const int height)
+    {
+        if(!this->_initialized){
+            return;
+        }
+        LOGI("[Boo:RendererMgr]::resize width:%d,height:%d",width, height);
+        this->_width = width;
+        this->_height = height;
+        this->_updateProjMatrix();
+        for (auto &camera : this->_cameras)
+        {
+            camera.second->resize(width, height);
+        }
+    }
+    void RendererMgr::_updateProjMatrix()
+    {
+        float left = -(float)this->_width / 2.0f;
+        float right = (float)this->_width / 2.0f;
+        float top = -(float)this->_height / 2.0f;
+        float bottom = (float)this->_height / 2.0f;
+        Mat4::ortho(this->_matProj, left, right, bottom, top, -1000.0f, 1000.0f,-1.0f, 0);
+    }
+
     void RendererMgr::mountCamera(Camera *camera)
     {
         if (this->_cameras.find(camera->getUuid()) != this->_cameras.end())
@@ -32,7 +108,7 @@ namespace Boo
         }
         this->_cameras[camera->getUuid()] = camera;
         this->_sortCameras();
-        LOGI("[RendererMgr]:mount camera: %s", camera->getUuid().c_str());
+        // LOGI("[Boo:RendererMgr]::Mount camera: %s", camera->getUuid().c_str());
     }
     void RendererMgr::unmountCamera(Camera *camera)
     {
@@ -42,12 +118,7 @@ namespace Boo
         }
         this->_cameras.erase(camera->getUuid());
         this->_sortCameras();
-        LOGI("[RendererMgr]:unmount camera: %s", camera->getUuid().c_str());
-    }
-    void RendererMgr::clearCameras()
-    {
-        this->_cameras.clear();
-        this->_sortedCameras.clear();
+        // LOGI("[Boo:RendererMgr]::Unmount camera: %s", camera->getUuid().c_str());
     }
     void RendererMgr::_sortCameras()
     {
@@ -59,55 +130,35 @@ namespace Boo
         std::sort(this->_sortedCameras.begin(), this->_sortedCameras.end(), [](Camera *a, Camera *b)
                   { return a->getPriority() < b->getPriority(); });
     }
-    void RendererMgr::updateViewSize()
-    {
-        for (auto &camera : this->_cameras)
-        {
-            camera.second->updateViewSize();
-        }
-    }
     void RendererMgr::render(Scene *scene)
     {
-        // LOGI("[RendererMgr]:render 1: %s", scene->getName().c_str());
-        // 相机排序 按照从小到大优先级
-        // LOGI("[RendererMgr]:render 2 size: %d", sortedCameras.size());
+        BooGfx::GfxManager::getInstance()->updateRendererCamera(this->_rendererCamera, this->_matView.data(), this->_matProj.data(), this->_cameraPos);
+
         for (auto camera : this->_sortedCameras)
         {
-            this->_renderCameras(camera, scene);
+           // 当前rt camera 渲染object提交
+           this->_renderCameras(camera, scene);
         }
     }
     void RendererMgr::_renderCameras(Camera *camera, Scene *scene)
     {
-        // LOGI("[RendererMgr]:_renderCameras 1: %s", camera->getName().c_str());
-        if (camera == nullptr)
+        if (scene == nullptr||camera == nullptr||camera->getRendererCamera() == nullptr)
         {
             return;
         }
-        // LOGI("[RendererMgr]:_renderCameras 2: %s", camera->getName().c_str());
-        if (scene == nullptr)
+        if (!camera->getEnabledInHierarchy())
         {
             return;
         }
-        // LOGI("[RendererMgr]:_renderCameras 3: %s", camera->getName().c_str());
-        if (!camera->isEnabledInHierarchy())
-        {
-            return;
-        }
-        // LOGI("[RendererMgr]:_renderCameras 4: %s", camera->getName().c_str());
-        camera->Render();
-        // LOGI("[RendererMgr]:_renderCameras 5: %s", camera->getName().c_str());
-        // std::chrono::high_resolution_clock::time_point frameStart = std::chrono::high_resolution_clock::now();
+        //camera 渲染rt前的准备(矩阵更新)
+        camera->RenderBefore();
         this->_walkNode3D(camera, scene->getRoot3D());
-        /*std::chrono::high_resolution_clock::time_point frameEnd = std::chrono::high_resolution_clock::now();
-        float frameDuration = std::chrono::duration_cast<std::chrono::nanoseconds>(frameEnd - frameStart).count() / 1000000.0f;
-        LOGI("render frame 3D submit object duration: %f", frameDuration);*/
         this->_walkNode2D(camera, scene->getRoot2D());
+        //camera 渲染rt提交后,自己上屏
+        camera->RenderPresent(this->_rendererCamera);
     }
     void RendererMgr::_walkNode3D(Camera *camera, Node3D *node)
     {
-        // std::cout << "node: " << node->getName().c_str() << std::endl;
-        // std::cout << "node groupID: " << node->getGroupId() << std::endl;
-        // std::cout << "camera groupIDs: " << camera->getGroupIDs() << std::endl;
         if (node == nullptr)
         {
             return;
@@ -126,10 +177,10 @@ namespace Boo
             // 缩放为0 不渲染
             return;
         }
-        MeshRenderer *meshRenderer = node->getMeshRenderer();
-        if (meshRenderer != nullptr && meshRenderer->isEnabledInHierarchy())
+        Renderer *renderer = node->getRenderer();
+        if (renderer != nullptr && renderer->getEnabledInHierarchy())
         {
-            meshRenderer->Render(camera);
+            renderer->Render(camera);
         }
         std::vector<Node *> &nodes = node->getChildren();
         for (auto node : nodes)
@@ -160,10 +211,10 @@ namespace Boo
             // 缩放为0 不渲染
             return;
         }
-        UIRenderer *uiRenderer = node->getUIRenderer();
-        if (uiRenderer != nullptr && uiRenderer->isEnabledInHierarchy())
+        Renderer *renderer = node->getRenderer();
+        if (renderer != nullptr && renderer->getEnabledInHierarchy())
         {
-            uiRenderer->Render(camera);
+            renderer->Render(camera);
         }
         std::vector<Node *> &nodes = node->getChildren();
         for (auto node : nodes)
@@ -173,11 +224,11 @@ namespace Boo
                 this->_walkNode2D(camera, static_cast<Node2D *>(node));
             }
         }
-        if (uiRenderer != nullptr && uiRenderer->isEnabledInHierarchy())
+        if (renderer != nullptr && renderer->getEnabledInHierarchy())
         {
-            if (uiRenderer->getName() == "UIMask")
+            if (renderer->getName() == "UIMask")
             {
-                static_cast<UIMask *>(uiRenderer)->lateRender(camera);
+                static_cast<UIMask *>(renderer)->lateRender(camera);
             }
         }
     }

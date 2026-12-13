@@ -1,12 +1,12 @@
 #pragma once
-#include "asset.h"
 #include <filesystem>
 #include <iostream>
 #include <string>
 #include <sstream>
 #include <cstdio>
 #include <vector>
-#include "core/asset/texture-asset.h"
+#include <map>
+#include "core/asset/asset.h"
 
 namespace Boo
 {
@@ -30,18 +30,16 @@ namespace Boo
         std::string file;
         TextureAsset *texture = nullptr; // 纹理资源
     };
+    class AssetManager;
     class BMFontAsset : public Asset
     {
     private:
         int _fontSize;
         int _lineHeight;
-        int _textureWidth;
-        int _textureHeight;
         int _base;
         std::map<int, BMFontPage> _pageFiles;
         std::map<int, BMGlyphData> _glyphs; // 该页的所有字形
     private:
-        // BMFontAtlas _fontAtlas;
         void _parseContent(std::string &bmFontContent);
         void _parseBMFontXML(std::string &bmFontContent);
         void _parseBMFont(std::string &bmFontContent);
@@ -49,9 +47,8 @@ namespace Boo
 
     protected:
     public:
-        BMFontAsset();
-        BMFontAsset(std::string uuid);
-        BMFontAsset(std::string uuid, std::string path, std::string name);
+        BMFontAsset(AssetManager *manager);
+        BMFontAsset(AssetManager *manager, std::string path, std::string name);
         /**
          * @brief 创建BMFont资产
          *
@@ -60,11 +57,9 @@ namespace Boo
         void create(std::string bmFontContent);
         const int getFontSize();
         BMGlyphData getGlyphData(wchar_t ch);
+        BMFontPage getPage(int pageId);
         const float getCharWidth(wchar_t ch);
         const float getLineHeight();
-        TextureAsset * getTexture();
-        const int getTextureWidth();
-        const int getTextureHeight();
         /**
          * @brief 销毁BMFont资产
          */

@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 #include <functional>
 
 namespace Boo
@@ -66,29 +67,36 @@ namespace Boo
          * @brief UI世界坐标Y
          */
         float worldY;
-        /**
-         * @brief 视图坐标X
-         */
-        float viewX;
-        /**
-         * @brief 视图坐标Y
-         */ 
-        float viewY;
-    };
-    struct FNodeTouchStruct
-    {
-        int id;
-        Node2D *node;
-        FNodeTouchEvent event;
-        /**
-         * @brief 节点输入事件类型 1: 按下 0: 释放 2: 移动
-         */
-        int type;
-        /**
+         /**
          * @brief 是否拦截
          * 默认不拦截
          */
         bool isIntercept;
+         /*
+        * 是否在区域范围内
+        */
+        bool isIn;
+        // /**
+        //  * @brief 视图坐标X
+        //  */
+        // float viewX;
+        // /**
+        //  * @brief 视图坐标Y
+        //  */ 
+        // float viewY;
+       
+    };
+    struct FNodeTouchStruct
+    {
+        int id;
+        std::string targetUUID;
+        Node2D *node;
+        FNodeTouchEvent event;
+        bool isTouch;
+        /**
+         * @brief 节点输入事件类型 1: 按下 0: 释放 2: 移动
+         */
+        int type;
         std::function<void(FNodeTouchEvent &)> func;
     };
 }

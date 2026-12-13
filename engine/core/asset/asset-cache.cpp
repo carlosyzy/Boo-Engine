@@ -1,11 +1,14 @@
 #include "asset-cache.h"
 #include "core/asset/asset.h"
+#include "core/asset/asset-manager.h"
 
 namespace Boo
 {
 
-    AssetCache::AssetCache()
+    AssetCache::AssetCache(AssetManager *manager)
+    : _manager(nullptr)
     {
+        this->_manager = manager;
     }
     /**
      * @brief 添加资产到缓存
@@ -23,9 +26,10 @@ namespace Boo
      */
     Asset *AssetCache::getAsset(const std::string &path)
     {
-        if (this->_assets.find(path) != this->_assets.end())
+        auto it = this->_assets.find(path);
+        if (it != this->_assets.end())
         {
-            return this->_assets[path];
+            return it->second;
         }
         return nullptr;
     }

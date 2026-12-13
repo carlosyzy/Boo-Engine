@@ -4,6 +4,7 @@
 #include "log.h"
 #include "core/util/uuid-util.h"
 #include "core/component/component-factory.h"
+#include "core/renderer/renderer.h"
 #include "core/renderer/3d/mesh-renderer.h"
 
 namespace Boo
@@ -29,7 +30,8 @@ namespace Boo
 		this->_worldTransformFlag = static_cast<uint32_t>(ENodeTransformFlag::ALL_FLAG);
 		this->_frameTransformFlag = static_cast<uint32_t>(ENodeTransformFlag::ALL_FLAG);
 		this->_parent = nullptr;
-		this->_meshRenderer = nullptr;
+		this->_renderer = nullptr;
+		this->_init();
 	}
 	void Node3D::setPosition(float x, float y, float z)
 	{
@@ -63,7 +65,7 @@ namespace Boo
 	{
 		if (!this->_isActiveInHierarchy)
 			return;
-		if (this->_worldTransformFlag == ENodeTransformFlag::NONE_FLAG)
+		if (this->_worldTransformFlag == static_cast<uint32_t>(ENodeTransformFlag::NONE_FLAG))
 			return;
 		Node::_updateWorldTransform();
 		// 计算世界矩阵的逆转置矩阵
@@ -89,52 +91,46 @@ namespace Boo
 		if (component == nullptr)
 		{
 			// std::cout << name << ":Component Not register" << std::endl;
-			LOGW("[Node2D]:addComponent:: %s, %s, Component Not register", name.c_str(), uuid.c_str());
+			LOGE("[Boo:Node3D]::Component '%s' not registered (uuid: %s)", name.c_str(), uuid.c_str());
 			return nullptr;
 		}
 		if (component->getLayer() == EComponentLayer::Layer2D)
 		{
 			// std::cout << name << ":Component add fail,node type is Node2D" << std::endl;
-			LOGW("[Node3D]:addComponent:: %s, %s, Component add fail,node type is Node2D", name.c_str(), uuid.c_str());
+			LOGE("[Boo:Node3D]::Failed to add component '%s': 2D component cannot be added to 3D node (uuid: %s)", name.c_str(), uuid.c_str());
 			delete component;
 			component = nullptr;
 			return nullptr;
 		}
-		if (dynamic_cast<MeshRenderer *>(component) != nullptr)
+		if (dynamic_cast<Renderer *>(component) != nullptr)
 		{
-			if (this->_meshRenderer == nullptr)
+			if (this->_renderer == nullptr)
 			{
-				this->_meshRenderer = dynamic_cast<MeshRenderer *>(component);
+				this->_renderer = dynamic_cast<Renderer *>(component);
 			}
 			else
 			{
-				LOGW("[Node3D]:addComponent:: %s, %s, Component add fail,node already has MeshRenderer", name.c_str(), uuid.c_str());
+				LOGE("[Boo:Node3D]::Failed to add component '%s': node already has a renderer (uuid: %s)", name.c_str(), uuid.c_str());
 				delete component;
 				component = nullptr;
 				return nullptr;
 			}
 		}
 		this->_components.push_back(component);
-		if (this->_parent != nullptr)
+		bool shouldActiveInHierarchy = this->_active && this->_parent && this->_parent->getActiveInHierarchy();
+		if (shouldActiveInHierarchy)
 		{
-			component->setNodeActiveInHierarchy(this->_isActiveInHierarchy);
+			NodeActivator::awakeComponent(component);
+			NodeActivator::enableComponent(component);
 		}
 		return component;
 	}
 	/**
 	 * 获取UI渲染组件
 	 */
-	MeshRenderer *Node3D::getMeshRenderer()
+	Renderer *Node3D::getRenderer()
 	{
-		return this->_meshRenderer;
-	}
-	void Node3D::update(float dt)
-	{
-		Node::update(dt);
-	}
-	void Node3D::lateUpdate(float dt)
-	{
-		Node::lateUpdate(dt);
+		return this->_renderer;
 	}
 	void Node3D::clearNodeFrameFlag()
 	{

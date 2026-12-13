@@ -2,15 +2,22 @@
 #include <iostream>
 namespace Boo
 {
+	/**
+	 * @brief 引擎版本
+	 */
+	const std::string version = "v1.0.1";
+	/**
+	 * @brief 游戏系统
+	 */
 	Game *game = nullptr;
 	/**
 	 * @brief 事件系统
 	 */
 	Event *event = nullptr;
 	/**
-	 * @brief 视图系统
+	 * @brief 屏幕系统
 	 */
-	View *view = nullptr;
+	Screen *screen = nullptr;
 	/**
 	 * @brief 资产系统
 	 */
@@ -27,4 +34,8 @@ namespace Boo
 	 * @brief 音频系统
 	 */
 	AudioManager *audioManager = nullptr;
+	/**
+	 * @brief 调度器系统
+	 */
+	SchedulerManager *schedulerManager = nullptr;
 }

@@ -3,12 +3,8 @@
 #include "node.h"
 namespace Boo
 {
-    // // enum
-    // enum class NodeInput;
-    // // struct
-    // struct NodeInputResult;
-    // class
-    class UIRenderer;
+
+    class Renderer;
 
     class Node2D : public Node
     {
@@ -17,7 +13,7 @@ namespace Boo
         Vec2 _anchor;
         Size _size;
         Mat4 _uiWorldMatrix;
-        UIRenderer *_uiRenderer;
+        Renderer* _renderer;
         int _sizeLock;
 
     protected:
@@ -62,18 +58,9 @@ namespace Boo
         /**
          * 获取UI渲染组件
          */
-        UIRenderer *getUIRenderer();
-
-        // template <typename T, typename Func>
-        // int onNodeInputEvent(NodeInput input, Func func, T *instance, bool isIntercept = true);
-        // void offNodeInputEvent(int inputID);
-        // void offAllNodeInputEvent();
-
+        Renderer *getRenderer();
         bool inHitMask(float x, float y);
         bool inHitOnNode(float x, float y);
-
-        void update(float deltaTime) override;
-        void lateUpdate(float deltaTime) override;
         void clearNodeFrameFlag() override;
         void destroy() override;
         ~Node2D();

@@ -6,45 +6,53 @@
 #include <random>
 #include <chrono>
 #include <functional>
-// #include <vulkan/vulkan_core.h>
-#include "../gfx-struct.h"
+#include "./gfx-type.h"
 
-class GfxTexture;
-class GfxRenderPass;
-
-class GfxRenderTexture
+namespace BooGfx
 {
-private:
-	std::string _uuid;
-	uint32_t _width;
-	uint32_t _height;
+    class GfxRenderer;
+    class GfxTexture;
+    class GfxRenderPass;
+    class GfxDevice;
+    class GfxRenderTexture
+    {
+    private:
+        std::string _uuid="";
+        GfxDevice *_device = nullptr;
+        GfxRenderer* _renderer = nullptr;
+        uint32_t _width;
+        uint32_t _height;
+        std::string _colorUuid;
+        std::string _depthUuid;
+        GfxTexture *_colorTexture = nullptr;
+        GfxTexture *_depthTexture = nullptr;
 
-	std::string _colorUuid;
-	std::string _depthUuid;
-	GfxTexture* _colorTexture;
-	GfxTexture* _depthTexture;
+        GfxRenderPass *_pass = nullptr;
+        VkFramebuffer _framebuffer = VK_NULL_HANDLE;
+        VkCommandBuffer _commandBuffer = VK_NULL_HANDLE;
+        bool _cleanFlag = false;
 
-	GfxRenderPass* _pass;
-	VkFramebuffer _framebuffer;
-	VkCommandBuffer _commandBuffer;
-	std::string _generateUUID();
-	virtual void _createTextures();
-	virtual void _createFrameBuffer();
-	virtual void _createCommandBuffer();
-	virtual void _initializeRenderTexture();
+        virtual void _createTextures();
+        virtual void _createFrameBuffer();
+        virtual void _createCommandBuffer();
+        virtual void _initializeRenderTexture();
 
-public:
-	GfxRenderTexture(std::string uuid,int width,int height);
-	VkFramebuffer& getFramebuffer();
-	VkCommandBuffer& getCommandBuffer();
-	const std::string& getUuid() const;
-	const std::string& getColorTextureUuid() const;
-	const uint32_t& getWidth() const;
-	const uint32_t& getHeight() const;
-	void bindRenderPass(GfxRenderPass* pass);
-
-	void resize(uint32_t width, uint32_t height);
-	bool saveToFile1(std::string filePath);
-	void destroy();
-	~GfxRenderTexture();
-};
+    public:
+        GfxRenderTexture(std::string uuid, GfxDevice *device, GfxRenderer *renderer);
+        void create(GfxRenderPass* pass, int width, int height);
+        void resize(uint32_t width, uint32_t height);
+        void clean();
+        void reset();
+        void frameRendererBefore();
+        const std::string &getUuid() const;
+        GfxTexture* getColorTexture();
+        VkFramebuffer &getFramebuffer();
+        VkCommandBuffer &getCommandBuffer();
+        
+        const uint32_t &getWidth() const;
+        const uint32_t &getHeight() const;
+        bool saveToFile(std::string filePath);
+        void destroy();
+        ~GfxRenderTexture();
+    };
+}

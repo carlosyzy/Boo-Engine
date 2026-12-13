@@ -1,35 +1,17 @@
 #pragma once
 #include <map>
 #include <string>
-class GfxContext;
-class GfxRenderer;
-class GfxShader;
-class GfxTexture;
-class GfxBufferUBO;
-class GfxBufferInstance;
-class GfxRenderTexture;
-class GfxMesh;
-#include "gfx-struct.h"
 
-namespace Gfx
+namespace BooGfx
 {
-	extern int _viewWidth;
-	extern int _viewHeight;
-	extern GfxContext *_context;
-	extern GfxRenderer *_renderer;
-	extern float _time;
-	extern std::map<std::string, GfxShader *> _shaders;
-	extern std::map<std::string, GfxTexture *> _textures;
-	extern std::map<std::string, GfxMesh *> _meshes;
-	extern GfxBufferUBO *_bufferUBO;
-	extern GfxBufferInstance *_bufferInstance;
-	extern int _drawCount;
-	extern float _frameTime;
-	extern float _submitTime;
-	//主光源位置
-	extern std::array<float, 4> _mainLitDir;
-	//主光源颜色
-	extern std::array<float, 4> _mainLitColor;
-
-	
+    /**
+     * @brief 时间，单位秒
+     * @note 从程序启动到当前时间的累计时间
+     */
+    extern float time;
+    /**
+     * @brief 绘制次数
+     * @note 每一帧绘制的次数，用于统计渲染性能
+     */
+    extern int drawCount;
 }

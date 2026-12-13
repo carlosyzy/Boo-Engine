@@ -1,13 +1,37 @@
 #pragma once
-#include "asset.h"
 #include <filesystem>
 #include <iostream>
 #include <string>
 #include <vector>
-#include "core/gfx/base/gfx-texture.h"
+#include "core/asset/asset.h"
 
+namespace BooGfx
+{
+    class GfxTexture;
+}
 namespace Boo
 {
+  /**
+     * @brief 纹理类型
+     */
+    enum class ETextureType
+    {
+        /**
+         * @brief 静态网格
+         */
+        Static = 0,
+        /**
+         * @brief 动态网格
+         */
+        Dynamic = 1,
+    };
+    enum class ETextureFormat
+    {
+        R8G8B8A8_UNORM = 0,
+        R8G8B8A8_SRGB = 1,
+        R8_UNORM = 2,
+    };
+  class AssetManager;
   class TextureAsset : public Asset
   {
   private:
@@ -16,13 +40,12 @@ namespace Boo
     int _height = 0;
     int _channels = 0;
     std::vector<uint8_t> _pixelsVector;
-    GfxTexture *gfxTexture = nullptr;
+    BooGfx::GfxTexture *gfxTexture = nullptr;
 
   protected:
   public:
-    TextureAsset();
-    TextureAsset(std::string uuid);
-    TextureAsset(std::string uuid, std::string path, std::string name);
+    TextureAsset(AssetManager *manager);
+    TextureAsset(AssetManager *manager, std::string path, std::string name);
     /**
      * @brief 创建纹理资产
      * @param width 纹理宽度
@@ -32,14 +55,14 @@ namespace Boo
      * @param pixelsVector 像素数据
      * @param format 纹理格式
      */
-    void create(int width, int height, int channels,std::vector<uint8_t> pixelsVector, GfxTextureFormat format);
-    void createDynamic(int width, int height, int channels,std::vector<uint8_t> pixelsVector, GfxTextureFormat format);
+    void create(int width, int height, int channels, std::vector<uint8_t> pixelsVector, ETextureFormat format);
+    void createDynamic(int width, int height, int channels, std::vector<uint8_t> pixelsVector, ETextureFormat format);
     /**
      * @brief 创建纹理资产
      * @param pixels 像素数据
      * @param size 像素数据大小
      */
-    void create(const unsigned char *data, size_t size);
+    void create(const unsigned char *data, size_t size,ETextureFormat format);
 
     /**
      * @brief 获取纹理宽度
@@ -65,7 +88,7 @@ namespace Boo
      *
      * @return GfxTexture*
      */
-    GfxTexture *getGfxTexture();
+    BooGfx::GfxTexture *getGfxTexture();
     /**
      * @brief 销毁纹理资产
      *

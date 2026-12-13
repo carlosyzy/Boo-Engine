@@ -2,16 +2,15 @@
 #include "boo.h"
 #include "log.h"
 #include "core/event/event.h"
-#include "core/view/view.h"
 #include "core/scene/node-2d.h"
 #include "core/scene/node-3d.h"
+#include "core/screen/screen.h"
 #include "core/renderer/camera.h"
 #include "core/renderer/ui/ui-sprite.h"
 #include "core/renderer/ui/ui-bmfont-text.h"
 #include "core/asset/asset-manager.h"
 #include "core/asset/bmfont-asset.h"
 #include "core/gfx/gfx-manager.h"
-
 namespace Boo
 {
 
@@ -24,18 +23,18 @@ namespace Boo
         _spriteAlpha(nullptr),
         _ndSplash(nullptr),
         _spriteSplash(nullptr),
-        _alphaDuration(1.0f),
-        _splashAlphaNum(0.0f),
-        _isAlphaEnd(false)
+        _launchDt(0),
+        _launchDuration(1)
   {
-    this->_init();
   }
 
-  void Alpha::_init()
+  void Alpha::init(float alphaTime)
   {
-    LOGI("[Alpha]: init");
+    LOGI("[Boo:Alpha]::Initialize alpha scene");
+    this->_launchDuration = alphaTime;
     this->_initCamera();
     this->_initAlpha();
+    this->_isInited = true;
   }
   void Alpha::_initCamera()
   {
@@ -54,10 +53,9 @@ namespace Boo
   }
   void Alpha::_initAlphaBg()
   {
-    // std::cout << "initAlphaBg" << std::endl;
     Node2D *node2d = this->getRoot2D();
     this->_ndAlpha = new Node2D("Alpha");
-    this->_ndAlpha->setSize(view->getDesignWidth(), view->getDesignHeight());
+    this->_ndAlpha->setSize(screen->getDesignWidth(), screen->getDesignHeight());
     this->_ndAlpha->setPosition(0.0f, 0.0f, 0.0f);
     node2d->addChild(this->_ndAlpha);
     // 添加alpha
@@ -65,9 +63,9 @@ namespace Boo
     if (this->_spriteAlpha != nullptr)
     {
       this->_spriteAlpha->setMaterial(AssetBuiltinMaterial::UI);
+      this->_spriteAlpha->setTexture(AssetBuiltinTexture::Default);
       this->_spriteAlpha->setColor(0.0f, 0.0f, 0.0f, 1.0f);
     }
-
   }
   void Alpha::_initAlphaSplash()
   {
@@ -75,6 +73,7 @@ namespace Boo
     // 添加logo splash
     this->_ndSplash = new Node2D("Splash");
     node2d->addChild(this->_ndSplash);
+    // this->_ndSplash->setAngle(80.0f);
     this->_ndSplash->setPosition(0.0f, 50.0f, 0.0f);
     this->_ndSplash->setSize(85.0f, 85.0f);
     Component *compSplash = this->_ndSplash->addComponent("UISprite");
@@ -82,46 +81,34 @@ namespace Boo
     {
       this->_spriteSplash = dynamic_cast<UISprite *>(compSplash);
       this->_spriteSplash->setMaterial(AssetBuiltinMaterial::UI);
-      this->_spriteSplash->setColor(1.0f, 1.0f, 1.0f, 0.0f);
+      this->_spriteSplash->setColor(1.0f, 1.0f, 1.0f, 1.0f);
       this->_spriteSplash->setTexture(AssetBuiltinTexture::Splash);
     }
 
-    // 添加bm text测试文本
-    Node2D *ndBMText = new Node2D("BMText");
-    node2d->addChild(ndBMText);
-    ndBMText->setPosition(0.0f, 50.0f, 0.0f);
-   
-    // UIBMFontText *bmText = dynamic_cast<UIBMFontText *>(ndBMText->addComponent("UIBMFontText"));
-    // bmText->setSize(30);
-    // bmText->setLineHeight(30);
-    // bmText->setText(L"1");
-    // bmText->setColor(1.0f, 0.0f, 0.0f, 1.0f);
+    // //创建一个子节点
+    // Node2D *ndSplashChild = new Node2D("Splash-Child");
+    // this->_ndSplash->addChild(ndSplashChild);
+    // ndSplashChild->setPosition(100.0f, 0.0f, 0.0f);
+    // ndSplashChild->setSize(85.0f, 85.0f);
+    // UISprite *compSplashChild = dynamic_cast<UISprite *>(ndSplashChild->addComponent("UISprite"));
+    // compSplashChild->setMaterial(AssetBuiltinMaterial::UI);
+    // compSplashChild->setTexture(AssetBuiltinTexture::Default);
+    // compSplashChild->setColor(1.0f, 1.0f, 1.0f, 1.0f);
   }
-  void Alpha::update(float deltaTime)
+  void Alpha::update(float &dt)
   {
-    Scene::update(deltaTime);
-    this->_updateLogoAlpha(deltaTime);
-  }
-  void Alpha::_updateLogoAlpha(float deltaTime)
-  {
-    if (this->_spriteSplash == nullptr)
+    Scene::update(dt);
+    if (!this->_isInited)
     {
       return;
     }
-    if (this->_splashAlphaNum > this->_alphaDuration)
+    if (this->_launchDuration > 0 && this->_launchDt > this->_launchDuration)
     {
-      if (this->_isAlphaEnd == false)
-      {
-        this->_isAlphaEnd = true;
-        event->emit(EventEngine_Launch);
-      }
-      return;
+      this->_launchDuration = -1;
+      event->emit(EventEngine_Launch);
     }
-    this->_splashAlphaNum += deltaTime;
-    float alpha = this->_splashAlphaNum / this->_alphaDuration;
-    this->_spriteSplash->setAlpha(alpha);
+    this->_launchDt += dt;
   }
-
   void Alpha::destroy()
   {
     Scene::destroy();

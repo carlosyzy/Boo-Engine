@@ -1,11 +1,12 @@
 #pragma once
 #include "core/game.h"
 #include "core/event/event.h"
-#include "core/view/view.h"
-#include "core/asset/asset-manager.h"
-#include "core/profiler/profiler.h"
+#include "core/screen/screen.h"
 #include "core/input/input.h"
+#include "core/asset/asset-manager.h"
 #include "core/audio/audio-manager.h"
+#include "core/profiler/profiler.h"
+#include "core/scheduler/scheduler-manager.h"
 namespace Boo
 {
 	class Game;
@@ -15,16 +16,23 @@ namespace Boo
 	class Input;
 	class AssetManager;
 	class AudioManager;
-
+	class SchedulerManager;
+	/**
+	 * @brief 引擎版本
+	 */
+	const extern std::string version;
+	/**
+	 * @brief 游戏系统
+	 */
 	extern Game *game;
 	/**
 	 * @brief 事件系统
 	 */
 	extern Event *event;
 	/**
-	 * @brief 视图系统
+	 * @brief 屏幕系统
 	 */
-	extern View *view;
+	extern Screen *screen;
 	/**
 	 * @brief 资产系统
 	 */
@@ -41,5 +49,9 @@ namespace Boo
 	 * @brief 音频系统
 	 */
 	extern AudioManager *audioManager;
+	/**
+	 * @brief 调度器系统
+	 */
+	extern SchedulerManager *schedulerManager;
 
 }

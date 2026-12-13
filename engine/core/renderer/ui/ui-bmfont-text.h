@@ -1,10 +1,18 @@
 #pragma once
 #include <string>
 #include <iostream>
-#include "ui-renderer.h"
-#include "core/font/freetype-mgr.h"
 #include "core/component/component-register.h"
+#include "ui-renderer.h"
+#include "core/math/mat4.h"
+#include "core/math/vec3.h"
+#include "core/math/vec2.h"
+#include "core/math/quat.h"
+#include "core/math/size.h"
 #include "core/math/color.h"
+#include "core/font/freetype-mgr.h"
+#include "core/font/bmfont-manager.h"
+
+
 
 namespace Boo
 {
@@ -16,6 +24,7 @@ namespace Boo
     class Size;
     class MeshAsset;
     class BMFontAsset;
+    struct BMFontCreateResult;
 
     class UIBMFontText : public UIRenderer
     {
@@ -25,30 +34,27 @@ namespace Boo
         int _fontSize;
         int _lineHeight;
         Color _color;
-        bool _isVertDirty=false;
-        bool _isTextDirty=false;
-        bool _isMBFontDirty=false;
-
+        bool _isFontTxtFrameHasDirty=false;
     private:
         BMFontAsset *_bmFont;
+        BMFontCreateResult _bmFontCreateResult;
         void _createBMFont();
-        void _updateBMFont();
-
+        void _updateBMFontCharacterDatas();
+        void _updateTextSize();
     private:
         MaterialAsset *_materialAsset;
-        void _createMaterial();
-        size_t _textLen;
         MeshAsset *_meshAsset;
-        void _createMesh();
-
+        void _createMaterial();
+        void _createDefaultMesh();
+      
     public:
         UIBMFontText(std::string name, Node *node, std::string uuid = "");
 
         void OnAwake() override;
         void OnEnable() override;
-        void setProperty(json &data) override;
         void setBMFont(std::string path);
         void setBMFont(BMFontAsset *bmFont);
+        BMFontAsset *getBMFont();
         void setText(const std::string &text);
         void setText(const std::wstring &text);
         void setText(const wchar_t *text);
@@ -69,8 +75,8 @@ namespace Boo
         void LateUpdate(float deltaTime) override;
         void Render(Camera *camera) override;
         void OnDisable() override;
-        void OnDestroy() override {};
-        void destroy() override;
+        void OnDestroy() override;
+
         ~UIBMFontText() override;
     };
     // 注册宏调用
