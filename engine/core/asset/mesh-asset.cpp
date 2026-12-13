@@ -1,19 +1,15 @@
 #include "mesh-asset.h"
 #include "log.h"
-#include "boo.h"
+#include "core/asset/asset-manager.h"
 #include "core/gfx/gfx-manager.h"
 #include "core/gfx/base/gfx-mesh.h"
 namespace Boo
 {
-    MeshAsset::MeshAsset() : Asset()
+    MeshAsset::MeshAsset(AssetManager *manager) : Asset(manager)
     {
         this->_type = EAssetType::Mesh;
     }
-    MeshAsset::MeshAsset(std::string uuid) : Asset(uuid)
-    {
-        this->_type = EAssetType::Mesh;
-    }
-    MeshAsset::MeshAsset(std::string uuid, std::string path, std::string name) : Asset(uuid, path, name)
+    MeshAsset::MeshAsset(AssetManager *manager, std::string path, std::string name) : Asset(manager, path, name)
     {
         this->_type = EAssetType::Mesh;
     }
@@ -28,7 +24,7 @@ namespace Boo
     void MeshAsset::_createMesh(EMeshType meshType, std::vector<FMeshPrimitive> &primitives)
     {
         this->_meshType = meshType;
-        this->_primitives.clear();
+        this->_primitives.resize(primitives.size(), FMeshPrimitive());
         this->_gfxMeshes.resize(primitives.size(), nullptr);
         for (auto &primitive : primitives)
         {
@@ -38,42 +34,49 @@ namespace Boo
             // 顶点索引
             const std::vector<uint32_t> &_indices = primitive._indices;
             std::string gfxMeshUuid = this->_uuid + "_" + std::to_string(primitive.index);
-            GfxMesh *gfxMesh = nullptr;
-            // std::chrono::high_resolution_clock::time_point frameStart = std::chrono::high_resolution_clock::now();
+            BooGfx::GfxMesh *gfxMesh = nullptr;
             if (primitive.mode == EMeshMode::UI)
             {
-                gfxMesh = GfxManager::getInstance()->createUIMesh(gfxMeshUuid, int(meshType), vertexData, _indices);
+                gfxMesh = BooGfx::GfxManager::getInstance()->createUIMesh(gfxMeshUuid, BooGfx::GfxMeshType(meshType), vertexData, _indices);
             }
             else if (primitive.mode == EMeshMode::Model)
             {
-                gfxMesh = GfxManager::getInstance()->createMesh(gfxMeshUuid, int(meshType), vertexData, _indices);
+                gfxMesh = BooGfx::GfxManager::getInstance()->createMesh(gfxMeshUuid, BooGfx::GfxMeshType(meshType), vertexData, _indices);
             }
             else
             {
-                LOGW("MeshAsset::_createMesh: primitive mode %d not supported", primitive.mode);
-                return;
+                LOGW("[Boo:MeshAsset]::Primitive mode %d not supported", primitive.mode);
+                continue;
             }
             this->_gfxMeshes[primitive.index] = gfxMesh;
             // 复制网格原语
             FMeshPrimitive newPrimitive = primitive;
             newPrimitive.index = primitive.index;
             newPrimitive.mode = primitive.mode;
-            this->_primitives.push_back(newPrimitive);
-            // std::chrono::high_resolution_clock::time_point frameEnd = std::chrono::high_resolution_clock::now();
-            // float frameDuration = std::chrono::duration_cast<std::chrono::nanoseconds>(frameEnd - frameStart).count() / 1000000.0f;
-            // LOGI("[MeshAsset : create] :: create gfx mesh duration: %f", frameDuration);
+            newPrimitive._positions = primitive._positions;
+            newPrimitive._uvs = primitive._uvs;
+            newPrimitive._indices = primitive._indices;
+            if (newPrimitive.mode == EMeshMode::Model)
+            {
+                newPrimitive._normals = primitive._normals;
+                newPrimitive._uvs1 = primitive._uvs1;
+                newPrimitive._uvs2 = primitive._uvs2;
+                newPrimitive._colors = primitive._colors;
+                newPrimitive._tangents = primitive._tangents;
+            }
+            this->_primitives[primitive.index] = newPrimitive;
         }
     }
     void MeshAsset::updateDynamicSubMesh(int index, FMeshPrimitive &data)
     {
         if (index < 0 || index >= this->_primitives.size())
         {
-            LOGW("MeshAsset::updateDynamicSubMesh: index out of range");
+            LOGW("[Boo:MeshAsset]::Sub-mesh index out of range");
             return;
         }
         if (this->_meshType != EMeshType::Dynamic)
         {
-            LOGW("MeshAsset::updateDynamicSubMesh: only dynamic mesh can be updated");
+            LOGW("[Boo:MeshAsset]::Only dynamic meshes can be updated");
             return;
         }
         FMeshPrimitive tempPrimitive = this->_primitives[index];
@@ -95,11 +98,11 @@ namespace Boo
             this->_gfxMeshes[index]->update(vertexData, tempPrimitive._indices);
         }
     }
-    GfxMesh *MeshAsset::getGfxMesh(int index)
+    BooGfx::GfxMesh *MeshAsset::getGfxMesh(int index)
     {
         if (index < 0 || index >= this->_gfxMeshes.size())
         {
-            LOGW("MeshAsset::getGfxMesh: index out of range");
+            LOGW("[Boo:MeshAsset]::Graphics mesh index out of range");
             return nullptr;
         }
         return this->_gfxMeshes[index];
@@ -139,9 +142,6 @@ namespace Boo
         for (int i = 0; i < vertexCount; i++)
         {
             // 顶点坐标
-            // vertexData.push_back(_positions[i * 3]);
-            // vertexData.push_back(_positions[i * 3 + 1]);
-            // vertexData.push_back(_positions[i * 3 + 2]);
             vertexData[vertexIndex++] = _positions[i * 3];
             vertexData[vertexIndex++] = _positions[i * 3 + 1];
             vertexData[vertexIndex++] = _positions[i * 3 + 2];
@@ -149,49 +149,32 @@ namespace Boo
             if (primitive.mode == EMeshMode::Model)
             {
                 // 法线 - 越界填充0
-                // vertexData.push_back((i * 3) < _normals.size() ? _normals[i * 3] : 0.0f);
-                // vertexData.push_back((i * 3 + 1) < _normals.size() ? _normals[i * 3 + 1] : 0.0f);
-                // vertexData.push_back((i * 3 + 2) < _normals.size() ? _normals[i * 3 + 2] : 0.0f);
                 vertexData[vertexIndex++] = (i * 3) < _normals.size() ? _normals[i * 3] : 0.0f;
                 vertexData[vertexIndex++] = (i * 3 + 1) < _normals.size() ? _normals[i * 3 + 1] : 0.0f;
                 vertexData[vertexIndex++] = (i * 3 + 2) < _normals.size() ? _normals[i * 3 + 2] : 0.0f;
             }
 
             // 纹理坐标 - 越界填充0
-            // vertexData.push_back((i * 2) < _uvs.size() ? _uvs[i * 2] : 0.0f);
-            // vertexData.push_back((i * 2 + 1) < _uvs.size() ? _uvs[i * 2 + 1] : 0.0f);
             vertexData[vertexIndex++] = (i * 2) < _uvs.size() ? _uvs[i * 2] : 0.0f;
             vertexData[vertexIndex++] = (i * 2 + 1) < _uvs.size() ? _uvs[i * 2 + 1] : 0.0f;
 
             if (primitive.mode == EMeshMode::Model)
             {
                 // 纹理坐标1 - 越界填充0
-                // vertexData.push_back((i * 2) < _uvs1.size() ? _uvs1[i * 2] : 0.0f);
-                // vertexData.push_back((i * 2 + 1) < _uvs1.size() ? _uvs1[i * 2 + 1] : 0.0f);
                 vertexData[vertexIndex++] = (i * 2) < _uvs1.size() ? _uvs1[i * 2] : 0.0f;
                 vertexData[vertexIndex++] = (i * 2 + 1) < _uvs1.size() ? _uvs1[i * 2 + 1] : 0.0f;
 
                 // 纹理坐标2 - 越界填充0
-                // vertexData.push_back((i * 2) < _uvs2.size() ? _uvs2[i * 2] : 0.0f);
-                // vertexData.push_back((i * 2 + 1) < _uvs2.size() ? _uvs2[i * 2 + 1] : 0.0f);
                 vertexData[vertexIndex++] = (i * 2) < _uvs2.size() ? _uvs2[i * 2] : 0.0f;
                 vertexData[vertexIndex++] = (i * 2 + 1) < _uvs2.size() ? _uvs2[i * 2 + 1] : 0.0f;
 
                 // 颜色 - 越界填充0，RGBA
-                // vertexData.push_back((i * 4) < _colors.size() ? _colors[i * 4] : 0.0f);
-                // vertexData.push_back((i * 4 + 1) < _colors.size() ? _colors[i * 4 + 1] : 0.0f);
-                // vertexData.push_back((i * 4 + 2) < _colors.size() ? _colors[i * 4 + 2] : 0.0f);
-                // vertexData.push_back((i * 4 + 3) < _colors.size() ? _colors[i * 4 + 3] : 1.0f); // Alpha默认1.0
                 vertexData[vertexIndex++] = (i * 4) < _colors.size() ? _colors[i * 4] : 0.0f;
                 vertexData[vertexIndex++] = (i * 4 + 1) < _colors.size() ? _colors[i * 4 + 1] : 0.0f;
                 vertexData[vertexIndex++] = (i * 4 + 2) < _colors.size() ? _colors[i * 4 + 2] : 0.0f;
                 vertexData[vertexIndex++] = (i * 4 + 3) < _colors.size() ? _colors[i * 4 + 3] : 1.0f;
 
                 // 切线 - 越界填充0
-                // vertexData.push_back((i * 4) < _tangents.size() ? _tangents[i * 4] : 0.0f);
-                // vertexData.push_back((i * 4 + 1) < _tangents.size() ? _tangents[i * 4 + 1] : 0.0f);
-                // vertexData.push_back((i * 4 + 2) < _tangents.size() ? _tangents[i * 4 + 2] : 0.0f);
-                // vertexData.push_back((i * 4 + 3) < _tangents.size() ? _tangents[i * 4 + 3] : 1.0f); // 切线方向默认1
                 vertexData[vertexIndex++] = (i * 4) < _tangents.size() ? _tangents[i * 4] : 0.0f;
                 vertexData[vertexIndex++] = (i * 4 + 1) < _tangents.size() ? _tangents[i * 4 + 1] : 0.0f;
                 vertexData[vertexIndex++] = (i * 4 + 2) < _tangents.size() ? _tangents[i * 4 + 2] : 0.0f;
@@ -203,7 +186,7 @@ namespace Boo
     {
         for (auto &gfxMesh : this->_gfxMeshes)
         {
-            GfxManager::getInstance()->destroyMesh(gfxMesh);
+            BooGfx::GfxManager::getInstance()->destroyMesh(gfxMesh);
             gfxMesh = nullptr;
         }
         this->_gfxMeshes.clear();

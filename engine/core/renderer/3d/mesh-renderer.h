@@ -1,75 +1,73 @@
-#pragma once
-#include <iostream>
-#include <fstream>
-#include <vector>
-#include <string>
-#include <sstream>
-#include <iomanip>
-#include <cstdint>
-#include <array>
-#include <cstdint>
+// #pragma once
+// #include <iostream>
+// #include <fstream>
+// #include <vector>
+// #include <string>
+// #include <sstream>
+// #include <iomanip>
+// #include <cstdint>
+// #include <array>
+// #include <cstdint>
 
-#include "core/component/component.h"
-#include "core/component/component-register.h"
+// #include "core/renderer/renderer.h"
+// #include "core/component/component-register.h"
 
-namespace Boo
-{
-    class Node;
-    class Camera;
-    class MaterialAsset;
-    class TextureAsset;
-    class Node3D;
-    class MeshAsset;
+// namespace Boo
+// {
+//     class Node;
+//     class Camera;
+//     class MaterialAsset;
+//     class TextureAsset;
+//     class Node3D;
+//     class MeshAsset;
 
-    class MeshRenderer : public Component
-    {
-    private:
-    protected:
-        Node3D *_node3D;
-        MeshAsset *_meshAsset;
-        std::vector<MaterialAsset *> _materials;
+//     class MeshRenderer : public Renderer
+//     {
+//     private:
+//         void _clearMaterials();
+//     protected:
+//         Node3D *_node3D;
+//         MeshAsset *_meshAsset;
+//         std::vector<MaterialAsset *> _materials;
 
-        void _clearMaterials();
-        void _resetMaterials();
+//         bool _canRenderer(Camera* camera) override;
+//     public:
+//         MeshRenderer(std::string name, Node *node, std::string uuid = "");
+//         void OnAwake() override;
+//         void OnEnable() override;
+//         /**
+//          * @brief 设置网格资产
+//          * @param meshUuid 网格资产uuid
+//          */
+//         void setMesh(std::string meshUuid);
+//         void setMesh(MeshAsset *meshAsset);
+//         /**
+//          * @brief 设置材质资产
+//          * @param materialName 材质名称
+//          */
+//         void setMaterial(std::string materialName);
+//         void setMaterial(MaterialAsset *materialAsset);
+//         void setMaterial(int index, std::string materialName);
+//         void setMaterial(int index, MaterialAsset *materialAsset);
 
-    public:
-        MeshRenderer(std::string name, Node *node, std::string uuid = "");
-        void OnAwake() override;
-        void OnEnable() override;
-        void setProperty(json &data) override;
-        std::vector<MaterialAsset *> getMaterials();
-        MaterialAsset *getMaterial();
-        MaterialAsset *getMaterial(int index);
+//         void setTexture(std::string path);
+//         void setTexture(TextureAsset *texture);
 
-        void setMesh(std::string meshUuid);
-        /**
-         * @brief 设置网格资产
-         * @param meshAsset 网格资产
-         */
-        void setMesh(MeshAsset *meshAsset);
-        /**
-         * @brief 设置材质资产
-         * @param materialName 材质名称
-         */
-        void setMaterial(std::string materialName);
-        void setMaterial(MaterialAsset *materialAsset);
-        void setMaterial(int index, std::string materialName);
-        void setMaterial(int index, MaterialAsset *materialAsset);
+//         MaterialAsset *getMaterial();
+//         MaterialAsset *getMaterial(int index);
+//         std::vector<MaterialAsset *> getMaterials();
+         
 
-        void setTexture(std::string path);
-        void setTexture(TextureAsset *texture);
-
-        void Update(float deltaTime) override;
-        void LateUpdate(float deltaTime) override;
-        /**
-         * @brief 组件渲染函数
-         * 当前节点组件以及子节点组件的lateUpdate执行结束,render渲染函数开始
-         */
-        void Render(Camera *camera);
-        void OnDisable() override;
-        void OnDestroy() override {};
-        void destroy() override;
-        ~MeshRenderer() override;
-    };
-    REGISTER_COMPONENT(MeshRenderer, "Mesh Renderer Component")
-} // namespace Boo
+//         void Update(float deltaTime) override;
+//         void LateUpdate(float deltaTime) override;
+//         /**
+//          * @brief 组件渲染函数
+//          * 当前节点组件以及子节点组件的lateUpdate执行结束,render渲染函数开始
+//          */
+//         void Render(Camera *camera);
+//         void OnDisable() override;
+//         void OnDestroy() override;
+//         ~MeshRenderer() override;
+//     };
+//     REGISTER_COMPONENT(MeshRenderer, "Mesh Renderer Component")
+// } // namespace Boo

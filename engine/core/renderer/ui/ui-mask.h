@@ -24,7 +24,7 @@ namespace Boo
         MeshAsset *_maskMesh;
         void _createDefaultMaterial();
         void _createDefaultMesh();
-
+        void _updateUIViewMatrix();
     public:
         UIMask(std::string name, Node *node, std::string uuid = "");
         void OnAwake() override;
@@ -35,8 +35,7 @@ namespace Boo
         void Render(Camera *camera) override;
         void lateRender(Camera *camera);
         void OnDisable() override;
-        void OnDestroy() override {};
-        void destroy() override;
+        void OnDestroy() override;
         ~UIMask() override;
     };
     REGISTER_COMPONENT(UIMask, "UI Mask Component")

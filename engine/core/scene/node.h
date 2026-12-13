@@ -13,12 +13,14 @@
 #include "core/math/color.h"
 #include "core/scene/node-type.h"
 #include "core/component/component-type.h"
+
 namespace Boo
 {
 	class Component;
+	class ObjectDatas;
 	class Node
 	{
-	private:
+
 	protected:
 		/**
 		 * 节点组ID，通过摄像机的Groups确定其可见性
@@ -37,14 +39,23 @@ namespace Boo
 		 * 节点uuid
 		 */
 		std::string _uuid;
+		/**
+		 * 节点是否有效
+		 */
+		bool _isValid = false;
+
+	protected:
+		void _init();
 
 	public:
-		bool _isLocked = false;
+		bool _privateIsLocked = false;
+
+	public:
 		/**
 		 * @brief 获取节点类型
 		 * @return NodeLayer 节点类型 Node2D,Node3D,Scene,
 		 */
-		const ENodeLayer getLayer() const;
+		ENodeLayer getLayer() const;
 		/**
 		 * @brief 获取节点uuid
 		 * @return std::string 节点uuid
@@ -75,6 +86,12 @@ namespace Boo
 		 * @param groupID 节点组ID
 		 */
 		void setGroupId(int groupId);
+
+		/**
+		 * @brief 获取节点是否有效
+		 * @return bool 是否有效
+		 */
+		bool getValid() const;
 
 	protected:
 		/*
@@ -115,15 +132,14 @@ namespace Boo
 		 */
 		Mat4 _worldMatrixIT;
 
-
 		/*
 		 *节点世界变化是否发生了变换
 		 */
-		uint32_t _worldTransformFlag = uint32_t(ENodeTransformFlag::NONE_FLAG);
+		uint32_t _worldTransformFlag = uint32_t(ENodeTransformFlag::ALL_FLAG);
 		/**
 		 * @brief 当前节点在一帧内是否发生了变换
 		 */
-		uint32_t _frameTransformFlag = uint32_t(ENodeTransformFlag::NONE_FLAG);
+		uint32_t _frameTransformFlag = uint32_t(ENodeTransformFlag::ALL_FLAG);
 
 	protected:
 		/*
@@ -144,7 +160,7 @@ namespace Boo
 		/**
 		 * 获取本地位置
 		 */
-		const Vec3 &getPosition();
+		Vec3 getPosition() const;
 		/**
 		 * 设置世界位置
 		 */
@@ -152,7 +168,7 @@ namespace Boo
 		/**
 		 * 获取世界位置
 		 */
-		const Vec3 &getWorldPosition();
+		Vec3 getWorldPosition();
 		/**
 		 * 设置四元素角度
 		 */
@@ -160,7 +176,7 @@ namespace Boo
 		/**
 		 * 获取本地角度
 		 */
-		const Quat &getRotation();
+		Quat getRotation() const;
 		/**
 		 * 设置世界角度
 		 */
@@ -168,7 +184,7 @@ namespace Boo
 		/**
 		 * 获取世界角度
 		 */
-		const Quat &getWorldRotation();
+		Quat getWorldRotation();
 
 		/*
 		 * 设置缩放
@@ -177,7 +193,7 @@ namespace Boo
 		/**
 		 * 获取本地缩放
 		 */
-		const Vec3 &getScale();
+		Vec3 getScale() const;
 		/**
 		 * 设置世界缩放
 		 */
@@ -185,7 +201,7 @@ namespace Boo
 		/**
 		 * 获取世界缩放
 		 */
-		const Vec3 &getWorldScale();
+		Vec3 getWorldScale();
 
 		/**
 		 * 设置欧拉角
@@ -194,7 +210,7 @@ namespace Boo
 		/**
 		 * 获取欧拉角
 		 */
-		const Vec3 &getEulerAngles();
+		Vec3 getEulerAngles() const;
 
 		/**
 		 * @brief 设置本地矩阵
@@ -204,19 +220,18 @@ namespace Boo
 		/**
 		 * 获取本地矩阵
 		 */
-		const Mat4 &getLocalMatrix();
+		const Mat4 &getLocalMatrix() const;
 		/**
 		 * 获取世界矩阵
 		 */
 		const Mat4 &getWorldMatrix();
-		
 
 		/**
 		 * @brief 当前节点在当前帧帧内是否发生了变换
 		 * @return true 发生了变换
 		 * @return false 没有发生变换
 		 */
-		const bool hasFrameTransformFlag() const;
+		bool hasFrameTransformFlag();
 		/**
 		 * @brief 清除当前节点在当前帧帧内的变换标志
 		 */
@@ -224,13 +239,15 @@ namespace Boo
 
 	protected:
 		/**
-		 * 子节点
-		 */
-		std::vector<Node *> _children;
-		/**
 		 * 父节点
 		 */
 		Node *_parent;
+		/**
+		 * 子节点
+		 */
+		std::vector<Node *> _children;
+		void _privateAddChild(Node *node);
+		void _privateDelChild(Node *node);
 
 	public:
 		/**
@@ -271,6 +288,10 @@ namespace Boo
 		 * @brief 销毁节点
 		 */
 		virtual void destroy();
+		/*
+		 * @brief 销毁节点
+		 */
+		void _destroyAfter();
 
 	protected:
 		/**
@@ -282,16 +303,8 @@ namespace Boo
 		 */
 		bool _isActiveInHierarchy = false;
 
-	protected:
-		/**
-		 * @brief 更新节点激活结构状态
-		 * @param isActiveInHierarch 是否激活在整个世界节点结构中
-		 */
-		void _updateActiveInHierarchyState(bool isActiveInHierarch);
-		void _activeNodeInHierarchyState();
-		void _deactiveNodeInHierarchyState();
-		// 递归获取当前节点所有子节点,然后倒叙返回
-		void _getAllChildrenOfRecursion(Node *node, std::vector<Node *> &children);
+	public:
+		void _setActiveInHierarchy(bool active);
 
 	public:
 		/**
@@ -330,27 +343,23 @@ namespace Boo
 		/**
 		 * 获取所有组件
 		 */
-		std::vector<Component *> getComponents();
+		std::vector<Component *> &getComponents();
 		/**
 		 * 移除指定组件
 		 */
 		void removeComponent(Component *component);
-		/**
-		 * 销毁指定组件
-		 */
-		void destoryComponent(Component *component);
-
-	public:
-		/**
-		 * @brief 更新节点
-		 * @param deltaTime 时间间隔
-		 */
-		virtual void update(float deltaTime);
-		/**
-		 * @brief 晚更新节点
-		 * @param deltaTime 时间间隔
-		 */
-		virtual void lateUpdate(float deltaTime);
 	};
 
 } // namespace Boo
+
+// public:
+// 	/**
+// 	 * @brief 更新节点
+// 	 * @param deltaTime 时间间隔
+// 	 */
+// 	virtual void update(float &dt);
+// 	/**
+// 	 * @brief 晚更新节点
+// 	 * @param deltaTime 时间间隔
+// 	 */
+// 	virtual void lateUpdate(float &dt);

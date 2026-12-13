@@ -10,35 +10,61 @@ namespace Boo
     class Node;
     class Component
     {
-
-    private:
-        bool _isAwaked = true;
-
     protected:
         std::string _uuid;
         std::string _name;
-        EComponentLayer _layer;
         Node *_node;
+        EComponentLayer _layer;
+
+    protected:
+        bool _isValid = false;
         bool _isEnabled = true;
-        bool _isEnabledInHierarchy = false;
+
+    public:
+        /**
+         * @brief 组件标志位
+         * 用于判断组件当前生命周期状态
+         */
+        int _flag = 0;
+        void _awakeBefore();
+        void _enableBefore();
+        void _disableBefore();
+        void _destroyBefore();
+        void _privateDestroy();
+
+    public:
+        const std::string getUuid();
+        const std::string getName();
+        Node *getNode();
+        EComponentLayer getLayer();
+        bool getValid();
+
+    public:
+        bool getEnabled();
+        bool getEnabledInHierarchy();
+        /**
+         * @brief 设置组件是否激活
+         * @param enabled 是否激活
+         */
+        void setEnabled(bool enabled);
+        /**
+         * @brief 组件销毁函数
+         */
+        void destroy();
 
     public:
         Component(std::string name, Node *node, std::string uuid = "");
-        const std::string getUuid() { return this->_uuid; }
-        virtual void OnAwake() = 0;
-        virtual void setProperty(json &data);
-        bool isEnabled() { return this->_isEnabled; }
-        void setEnabled(bool enabled);
-        const std::string getName() { return this->_name; }
-        Node *getNode() { return this->_node; }
-        EComponentLayer getLayer() { return this->_layer; }
         /**
-         * @brief 设置节点是否激活在层级中
-         * @param isActiveInHierarchy 是否激活在层级中
+         * @brief 组件唤醒函数
+         * 当前节点组件被唤醒时调用的函数
+         * 如果节点不可见,则组件也不会被唤醒
          */
-        void setNodeActiveInHierarchy(bool isActiveInHierarchy);
-        const bool isEnabledInHierarchy() { return this->_isEnabledInHierarchy; }
-        virtual void  OnEnable() = 0;
+        virtual void OnAwake() = 0;
+        /**
+         * @brief 组件启用函数
+         * 当前节点组件以及子节点组件的enable启用函数开始
+         */
+        virtual void OnEnable() = 0;
         /**
          * @brief 组件更新函数
          * @param deltaTime 时间步长
@@ -51,17 +77,17 @@ namespace Boo
          * 当前节点组件以及子节点组件的update执行结束,lateUpdate更新函数开始
          */
         virtual void LateUpdate(float deltaTime) = 0;
-
         /**
          * @brief 组件禁用函数
          * 当前节点组件以及子节点组件的disable禁用函数开始
          */
         virtual void OnDisable() = 0;
-        virtual void OnDestroy() = 0;
         /**
          * @brief 组件销毁函数
+         * 当前节点组件以及子节点组件的onDestroy销毁函数开始
          */
-        virtual void destroy();
+        virtual void OnDestroy() = 0;
+
         virtual ~Component();
     };
 

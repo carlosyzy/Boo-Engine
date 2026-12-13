@@ -1,5 +1,5 @@
 #include "file-util.h"
-#include "libs/stb/stb_image_write.h"
+#include "libs/include/stb/stb_image_write.h"
 #include "log.h"
 namespace Boo
 {
@@ -59,22 +59,19 @@ namespace Boo
             std::ofstream file(filename, std::ios::binary);
             if (!file.is_open())
             {
+                LOGE("[Boo:FileUtil]::Failed to open file for writing: %s", filename.c_str());
                 return;
             }
             // 写入二进制数据
             file.write(reinterpret_cast<const char *>(msgpack.data()), msgpack.size());
-            if (file.good())
+            if (!file.good())
             {
-                std::cout << "File :Save Success:: " << filename << std::endl;
-            }
-            else
-            {
-                std::cerr << "File :Save Failed:: " << filename << std::endl;
+                LOGE("[Boo:FileUtil]::Save Failed: %s", filename.c_str());
             }
         }
         catch (const std::exception &e)
         {
-            std::cerr << "File :Save Failed:: " << e.what() << std::endl;
+            LOGE("[Boo:FileUtil]::Save Failed: %s", e.what());
             return;
         }
     }
@@ -95,7 +92,7 @@ namespace Boo
         }
         catch (const std::exception &e)
         {
-            std::cerr << "File :Load Failed:: " << e.what() << std::endl;
+            LOGE("[Boo:FileUtil]::Load Failed: %s", e.what());
             return ""; // 返回空字符串
         }
     }
@@ -120,7 +117,7 @@ namespace Boo
         }
         catch (const std::exception &e)
         {
-            std::cerr << "File :Load Failed:: " << e.what() << std::endl;
+            LOGE("[Boo:FileUtil]::Load Failed: %s", e.what());
             return json::object();
         }
     }
@@ -131,7 +128,7 @@ namespace Boo
             // 检查文件是否存在
             if (!std::filesystem::exists(filename))
             {
-                std::cerr << "File :Load Failed:: not exist: " << filename << std::endl;
+                LOGE("[Boo:FileUtil]::Load failed: not exist: %s", filename.c_str());
                 return json::object();
             }
 
@@ -141,7 +138,7 @@ namespace Boo
         }
         catch (const std::exception &e)
         {
-            std::cerr << "File :Load Failed:: " << e.what() << std::endl;
+            LOGE("[Boo:FileUtil]::Load Failed: %s", e.what());
             return json::object();
         }
     }
@@ -154,7 +151,7 @@ namespace Boo
         }
         catch (const std::exception &e)
         {
-            std::cerr << "File :Save Failed:: " << e.what() << std::endl;
+            LOGE("[Boo:FileUtil]::Save Failed: %s", e.what());
             return;
         }
     }
@@ -166,7 +163,7 @@ namespace Boo
             // 检查源文件是否存在
             if (!std::filesystem::exists(src))
             {
-                std::cerr << "File :copyFile:: src not exist: " << src << std::endl;
+                LOGE("[Boo:FileUtil]::copyFile: src not exist: %s", src.c_str());
                 return;
             }
             // 创建目标目录（如果不存在）
@@ -177,7 +174,7 @@ namespace Boo
         }
         catch (const std::filesystem::filesystem_error &e)
         {
-            std::cerr << "File :copyFile:: Failed: " << e.what() << std::endl;
+            LOGE("[Boo:FileUtil]::copyFile: Failed: %s", e.what());
             return;
         }
     }
@@ -188,16 +185,16 @@ namespace Boo
             // 检查文件是否存在
             if (!std::filesystem::exists(path))
             {
-                std::cerr << "File :removeFile:: not exist: " << path << std::endl;
+                LOGE("[Boo:FileUtil]::removeFile: not exist: %s", path.c_str());
                 return;
             }
             // 删除文件
             std::filesystem::remove(path);
-            std::cout << "File :removeFile:: Success: " << path << std::endl;
+
         }
         catch (const std::filesystem::filesystem_error &e)
         {
-            std::cerr << "File :removeFile:: Failed: " << e.what() << std::endl;
+            LOGE("[Boo:FileUtil]::removeFile: Failed: %s", e.what());
         }
     }
 

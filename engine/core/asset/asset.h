@@ -1,23 +1,49 @@
 #pragma once
 #include <string>
 #include <filesystem>
-#include "asset-type.h"
+#include <vector>
+#include <cstdint>
+#include "core/math/mat4.h"
 namespace Boo
 {
+    /**
+     * @brief 资源类型
+     */
+    enum class EAssetType:int
+    {
+        None,
+        Texture,
+        Audio,
+        Font,
+        Shader,
+        Material,
+        Scene,
+        GLTF,
+        GLB,
+        Mesh,
+        BMFont,
+        Json,
+        Atlas,
+    };
+}
+namespace Boo
+{
+    class AssetManager;
     class Asset
     {
-    private:
     protected:
+        /**
+         * @brief 资产管理器
+         */
+        AssetManager *_manager;
+        /**
+         * @brief 资产UUID
+         */
+        std::string _uuid;
         /**
          * @brief 资源类型
          */
         EAssetType _type;
-
-        /**
-         * @brief 资源键值
-         */
-        std::string _uuid;
-
         /**
          *
          */
@@ -32,19 +58,20 @@ namespace Boo
          */
         bool _isPerpetual = false;
     public:
-        Asset();
-        Asset(std::string uuid);
+        Asset(AssetManager *manager);
         /**
          * @brief 构造函数
-         * @param uuid 资产唯一标识
+         * @param path 资产路径
+         * @param name 资产名
          */
-        Asset(std::string uuid,std::string path,std::string name);
+        Asset(AssetManager *manager, std::string path,std::string name);
         /**
          * @brief 获取资源名
          */
-        const std::string &getName();
         const std::string &getUuid();
-        void setIsPerpetual(bool isPerpetual);
+        const std::string &getName();
+        const std::string &getPath();
+        void setIsPerpetual(bool &isPerpetual);
         const bool &getIsPerpetual();
         virtual void destroy();
         ~Asset();

@@ -1,11 +1,15 @@
 #pragma once
 #include "node.h"
+#include <functional>
+#include <optional>
 #include <vector>
 #include <memory>
+#include <array>
 #include "core/scene/node-2d.h"
 #include "core/scene/node-3d.h"
 namespace Boo
 {
+    class Component;
     class Scene : public Node
     {
     public:
@@ -20,7 +24,9 @@ namespace Boo
         void createRoot3D();
         Node3D *getRoot3D();
         Node2D *getRoot2D();
-
+        std::vector<Component *> _frameComponents;
+        void _collectFrameComponents(Node *node);
+        void _collectFrameNodes(Node *node);
     protected:
         void _updateWorldTransform() override;
 
@@ -35,8 +41,9 @@ namespace Boo
         void setActive(bool active) override;
         void launch();
         Component *addComponent(std::string name, std::string uuid = "") override;
-        void update(float deltaTime) override;
-        void lateUpdate(float deltaTime) override;
+
+        virtual void update(float &dt);
+        virtual void lateUpdate(float &dt);
         void clearNodeFrameFlag() override;
         void destroy() override;
 

@@ -187,7 +187,7 @@ namespace Boo
         out._m[15] = (m20 * a3 - m21 * a1 + m22 * a0) * invDet;
     }
 
-    void Mat4::multiplyVec3(const Mat4 &mat, Vec3 &in, Vec3 &out)
+    void Mat4::multiplyVec3(const Mat4 &mat, const Vec3 &in, Vec3 &out)
     {
         float x = mat._m[0] * in.getX() + mat._m[4] * in.getY() + mat._m[8] * in.getZ() + mat._m[12];
         float y = mat._m[1] * in.getX() + mat._m[5] * in.getY() + mat._m[9] * in.getZ() + mat._m[13];
@@ -323,37 +323,49 @@ namespace Boo
 
     void Mat4::getRotation(const Mat4 &mat, Quat &out)
     {
-        double trace = mat._m[0] + mat._m[5] + mat._m[10];
+        // 先提取缩放并把各轴列向量归一化为纯旋转矩阵，再反解四元数；
+        // 否则带缩放的矩阵反解出的旋转会混入缩放分量(旋转过的节点缩放变化时伴随角度摆动)
+        Vec3 scale;
+        Mat4::getScale(mat, scale);
+        float sx = scale.getX() != 0.0f ? scale.getX() : 1.0f;
+        float sy = scale.getY() != 0.0f ? scale.getY() : 1.0f;
+        float sz = scale.getZ() != 0.0f ? scale.getZ() : 1.0f;
+        // 列主序：m[col * 4 + row]，列为基向量
+        double m00 = mat._m[0] / sx, m10 = mat._m[1] / sx, m20 = mat._m[2] / sx;
+        double m01 = mat._m[4] / sy, m11 = mat._m[5] / sy, m21 = mat._m[6] / sy;
+        double m02 = mat._m[8] / sz, m12 = mat._m[9] / sz, m22 = mat._m[10] / sz;
+
+        double trace = m00 + m11 + m22;
         if (trace > 0)
         {
             double s = std::sqrt(trace + 1.0) * 2.0;
             out.setW(0.25 * s);
-            out.setX((mat._m[9] - mat._m[6]) / s);
-            out.setY((mat._m[2] - mat._m[8]) / s);
-            out.setZ((mat._m[4] - mat._m[1]) / s);
+            out.setX((m21 - m12) / s);   // 原 (_m[9]-_m[6])
+            out.setY((m02 - m20) / s);   // 原 (_m[2]-_m[8])
+            out.setZ((m10 - m01) / s);   // 原 (_m[4]-_m[1])
         }
-        else if (mat._m[0] > mat._m[5] && mat._m[0] > mat._m[10])
+        else if (m00 > m11 && m00 > m22)
         {
-            double s = std::sqrt(1.0 + mat._m[0] - mat._m[5] - mat._m[10]) * 2.0;
-            out.setW((mat._m[9] - mat._m[6]) / s);
+            double s = std::sqrt(1.0 + m00 - m11 - m22) * 2.0;
+            out.setW((m21 - m12) / s);   // 原 (_m[9]-_m[6])
             out.setX(0.25 * s);
-            out.setY((mat._m[1] + mat._m[4]) / s);
-            out.setZ((mat._m[2] + mat._m[8]) / s);
+            out.setY((m01 + m10) / s);
+            out.setZ((m02 + m20) / s);
         }
-        else if (mat._m[5] > mat._m[10])
+        else if (m11 > m22)
         {
-            double s = std::sqrt(1.0 + mat._m[5] - mat._m[0] - mat._m[10]) * 2.0;
-            out.setW((mat._m[2] - mat._m[8]) / s);
-            out.setX((mat._m[1] + mat._m[4]) / s);
+            double s = std::sqrt(1.0 + m11 - m00 - m22) * 2.0;
+            out.setW((m02 - m20) / s);   // 原 (_m[2]-_m[8])
+            out.setX((m01 + m10) / s);
             out.setY(0.25 * s);
-            out.setZ((mat._m[6] + mat._m[9]) / s);
+            out.setZ((m12 + m21) / s);
         }
         else
         {
-            double s = std::sqrt(1.0 + mat._m[10] - mat._m[0] - mat._m[5]) * 2.0;
-            out.setW((mat._m[4] - mat._m[1]) / s);
-            out.setX((mat._m[2] + mat._m[8]) / s);
-            out.setY((mat._m[6] + mat._m[9]) / s);
+            double s = std::sqrt(1.0 + m22 - m00 - m11) * 2.0;
+            out.setW((m10 - m01) / s);   // 原 (_m[4]-_m[1])
+            out.setX((m02 + m20) / s);
+            out.setY((m12 + m21) / s);
             out.setZ(0.25 * s);
         }
     }
@@ -385,7 +397,7 @@ namespace Boo
         out.setY(scaleY);
         out.setZ(scaleZ);
     }
-
+    
     void Mat4::ortho(Mat4 &out, float left, float right, float bottom, float top, float near, float far, float projectionSignY, int orientation) // float minClipZ,
     {
         // OpenGL 向上 1   Vulkan 向下 -1  Metal 向下 -1  * projectionSignY

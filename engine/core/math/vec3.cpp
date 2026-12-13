@@ -51,7 +51,6 @@ namespace Boo
     {
         return this->_y;
     }
-    // float Vec2::getX() const
     float Vec3::getZ() const
     {
         return this->_z;
@@ -124,15 +123,15 @@ namespace Boo
 } // namespace Boo
 namespace Boo
 {
-    void Vec3::add(Vec3 &a, Vec3 &b, Vec3 &out)
+    Vec3 Vec3::add(Vec3 &a, Vec3 &b)
     {
-        out.set(a.getX() + b.getX(), a.getY() + b.getY(), a.getZ() + b.getZ());
+        return Vec3(a.getX() + b.getX(), a.getY() + b.getY(), a.getZ() + b.getZ());
     }
-    void Vec3::subtract(const Vec3 &a, const Vec3 &b, Vec3 &out)
+    Vec3 Vec3::subtract(const Vec3 &a, const Vec3 &b)
     {
-        out.set(a.getX() - b.getX(), a.getY() - b.getY(), a.getZ() - b.getZ());
+        return Vec3(a.getX() - b.getX(), a.getY() - b.getY(), a.getZ() - b.getZ());
     }
-    void Vec3::transformQuat(Vec3 &v, Quat &q, Vec3 &out)
+    Vec3 Vec3::transformQuat(const Vec3 &v, const Quat &q)
     {
         const float qx = q.getX();
         const float qy = q.getY();
@@ -144,24 +143,29 @@ namespace Boo
         const float iz = qw * v.getZ() + qx * v.getY() - qy * v.getX();
         const float iw = -qx * v.getX() - qy * v.getY() - qz * v.getZ(); // 虚部: qw*x + qy*z - qz*y 等
 
-        out.setX(ix * qw + iw * -qx + iy * -qz - iz * -qy);
-        out.setY(iy * qw + iw * -qy + iz * -qx - ix * -qz);
-        out.setZ(iz * qw + iw * -qz + ix * -qy - iy * -qx);
+        // out.setX(ix * qw + iw * -qx + iy * -qz - iz * -qy);
+        // out.setY(iy * qw + iw * -qy + iz * -qx - ix * -qz);
+        // out.setZ(iz * qw + iw * -qz + ix * -qy - iy * -qx);
+        return Vec3(
+            ix * qw + iw * -qx + iy * -qz - iz * -qy,
+            iy * qw + iw * -qy + iz * -qx - ix * -qz,
+            iz * qw + iw * -qz + ix * -qy - iy * -qx
+        );
     }
     float Vec3::dot(const Vec3 &a, const Vec3 &b)
     {
         return a.getX() * b.getX() + a.getY() * b.getY() + a.getZ() * b.getZ();
     }
-    void Vec3::normalize(const Vec3 &v, Vec3 &out)
+    Vec3 Vec3::normalize(const Vec3 &v)
     {
         float len = v.len();
         if (len > 0.0f)
         {
             len = 1.0f / len;
-            out.set(v.getX() * len, v.getY() * len, v.getZ() * len);
+            return Vec3(v.getX() * len, v.getY() * len, v.getZ() * len);
         }else
         {
-            out.set(0.0f, 0.0f, 0.0f);
+            return Vec3(0.0f, 0.0f, 0.0f);
         }
     }
     float Vec3::distance(const Vec3 &a, const Vec3 &b)
@@ -174,9 +178,9 @@ namespace Boo
         return v.getX() * v.getX() + v.getY() * v.getY() + v.getZ() * v.getZ();
     }
 
-    void Vec3::cross(const Vec3 &a, const Vec3 &b, Vec3 &out)
+    Vec3 Vec3::cross(const Vec3 &a, const Vec3 &b)
     {
-        out.set(
+        return Vec3(
             a.getY() * b.getZ() - a.getZ() * b.getY(),
             a.getZ() * b.getX() - a.getX() * b.getZ(),
             a.getX() * b.getY() - a.getY() * b.getX()

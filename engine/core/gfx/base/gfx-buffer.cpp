@@ -1,100 +1,97 @@
 #include "gfx-buffer.h"
-#include "../gfx.h"
-#include "../gfx-context.h"
+#include "../gfx-device.h"
+#include "log.h"
 
-GfxBuffer::GfxBuffer()
+namespace BooGfx
 {
-}
-void GfxBuffer::create(size_t size, VkBufferUsageFlags usageFlags)
-{
-    this->_buffer = VK_NULL_HANDLE;
-    this->_bufferMemory = VK_NULL_HANDLE;
-    this->_bufferMapped = VK_NULL_HANDLE;
-    VkDeviceSize bufferSize =  size;
-    // 创建缓冲区
-    VkBufferCreateInfo bufferInfo{};
-    bufferInfo.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
-    bufferInfo.size = bufferSize;
-    bufferInfo.usage = usageFlags; // VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT;  VK_BUFFER_USAGE_VERTEX_BUFFER_BIT
-    bufferInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
-    if (vkCreateBuffer(Gfx::_context->getVkDevice(), &bufferInfo, nullptr, &this->_buffer) != VK_SUCCESS)
-    {
-        throw std::runtime_error("Failed to create buffer!");
-    }
-    // 获取内存需求
-    VkMemoryRequirements memRequirements;
-    vkGetBufferMemoryRequirements(Gfx::_context->getVkDevice(), this->_buffer, &memRequirements);
-    // 分配内存
-    VkMemoryAllocateInfo allocInfo{};
-    allocInfo.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
-    allocInfo.allocationSize = memRequirements.size;
-    allocInfo.memoryTypeIndex = this->_findMemoryType(
-        memRequirements.memoryTypeBits,
-        VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-    if (vkAllocateMemory(Gfx::_context->getVkDevice(), &allocInfo, nullptr, &this->_bufferMemory) != VK_SUCCESS)
-    {
-        throw std::runtime_error("Failed to allocate uniform buffer memory!");
-    }
-    // 绑定内存
-    vkBindBufferMemory(Gfx::_context->getVkDevice(), this->_buffer, this->_bufferMemory, 0);
-    // 映射内存
-    vkMapMemory(Gfx::_context->getVkDevice(), this->_bufferMemory, 0, bufferSize, 0, &this->_bufferMapped);
-}
-uint32_t GfxBuffer::_findMemoryType(uint32_t typeFilter, VkMemoryPropertyFlags properties)
-{
-    VkPhysicalDeviceMemoryProperties memProperties;
-    vkGetPhysicalDeviceMemoryProperties(Gfx::_context->getPhysicalDevice(), &memProperties);
 
-    for (uint32_t i = 0; i < memProperties.memoryTypeCount; i++)
+    GfxBuffer::GfxBuffer(GfxDevice *device)
     {
-        /* // 检查内存类型是否满足类型过滤器要求
-        // 并且具有我们需要的属性标志 */
-        if ((typeFilter & (1 << i)) &&
-            (memProperties.memoryTypes[i].propertyFlags & properties) == properties)
-        {
-            return i;
-        }
-    }
-
-    throw std::runtime_error("Failed to find suitable memory type!");
-}
-void GfxBuffer::setIsOccupied(bool isOccupied)
-{
-    this->_isOccupied = isOccupied;
-}
-bool GfxBuffer::getIsOccupied() const
-{
-    return this->_isOccupied;
-}
-void *GfxBuffer::getMappedData()
-{
-    return this->_bufferMapped;
-}
-VkBuffer GfxBuffer::getBuffer() const
-{
-    return this->_buffer;
-}
-void GfxBuffer::destroy()
-{
-    if (this->_bufferMapped != VK_NULL_HANDLE)
-    {
-        vkUnmapMemory(Gfx::_context->getVkDevice(), this->_bufferMemory);
+        this->_device = device;
+        this->_buffer = VK_NULL_HANDLE;
+        this->_bufferMemory = VK_NULL_HANDLE;
         this->_bufferMapped = VK_NULL_HANDLE;
     }
-    
-    if (this->_buffer != VK_NULL_HANDLE)
+    void GfxBuffer::create(size_t size, VkBufferUsageFlags usageFlags)
     {
-        vkDestroyBuffer(Gfx::_context->getVkDevice(), this->_buffer, nullptr);
-        this->_buffer = VK_NULL_HANDLE;
+        VkBufferCreateInfo bufferInfo{};
+        bufferInfo.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
+        bufferInfo.size = size;
+        bufferInfo.usage = usageFlags; // VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT;  VK_BUFFER_USAGE_VERTEX_BUFFER_BIT
+        bufferInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+        VkResult result = this->_device->vkCreateBuffer(&bufferInfo, nullptr, &this->_buffer);
+        if (result != VK_SUCCESS)
+        {
+            LOGE("[BooGfx:GfxBuffer]::Failed to create buffer");
+            return ;
+        }
+        // 获取内存需求
+        VkMemoryRequirements memRequirements;
+        this->_device->vkGetBufferMemoryRequirements(this->_buffer, &memRequirements);
+        // 分配内存
+        VkMemoryAllocateInfo memAlloc{};
+        memAlloc.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
+        memAlloc.allocationSize = memRequirements.size;
+        memAlloc.memoryTypeIndex = this->_device->getMemoryTypeIndex(memRequirements.memoryTypeBits, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+        result = this->_device->vkAllocateMemory(&memAlloc, nullptr, &this->_bufferMemory);
+        if (result != VK_SUCCESS)
+        {
+            LOGE("[BooGfx:GfxBuffer]::Failed to allocate buffer memory");
+            return;
+        }
+        result = this->_device->vkBindBufferMemory(this->_buffer, this->_bufferMemory, 0);
+        if (result != VK_SUCCESS)
+        {
+            LOGE("[BooGfx:GfxBuffer]::Failed to bind buffer memory");
+            return;
+        }
+        result = this->_device->vkMapMemory(this->_bufferMemory, 0, size, 0, &this->_bufferMapped);
+        if (result != VK_SUCCESS)
+        {
+            LOGE("[BooGfx:GfxBuffer]::Failed to map buffer memory");
+            return;
+        }
     }
-    if (this->_bufferMemory != VK_NULL_HANDLE)
+    void GfxBuffer::updateData(void *data, size_t size)
     {
-        vkFreeMemory(Gfx::_context->getVkDevice(), this->_bufferMemory, nullptr);
-        this->_bufferMemory = VK_NULL_HANDLE;
+        memcpy(this->_bufferMapped, data,size);
     }
-    
-}
+    void GfxBuffer::setIsOccupied(bool isOccupied)
+    {
+        this->_isOccupied = isOccupied;
+    }
+    bool GfxBuffer::getIsOccupied() const
+    {
+        return this->_isOccupied;
+    }
+    void *GfxBuffer::getMappedData()
+    {
+        return this->_bufferMapped;
+    }
+    VkBuffer GfxBuffer::getBuffer() const
+    {
+        return this->_buffer;
+    }
+    void GfxBuffer::destroy()
+    {
+        if (this->_bufferMapped != VK_NULL_HANDLE)
+        {
+            this->_device->vkUnmapMemory(this->_bufferMemory);
+            this->_bufferMapped = VK_NULL_HANDLE;
+        }
 
-GfxBuffer::~GfxBuffer()
-{
+        if (this->_buffer != VK_NULL_HANDLE)
+        {
+            this->_device->vkDestroyBuffer(this->_buffer, nullptr);
+            this->_buffer = VK_NULL_HANDLE;
+        }
+        if (this->_bufferMemory != VK_NULL_HANDLE)
+        {
+            this->_device->vkFreeMemory(this->_bufferMemory, nullptr);
+            this->_bufferMemory = VK_NULL_HANDLE;
+        }
+    }
+    GfxBuffer::~GfxBuffer()
+    {
+    }
 }
