@@ -1,6 +1,9 @@
 #pragma once
 #include <cstdint>
 #include <functional>
+#include <map>
+#include <string>
+
 
 namespace Boo
 {
@@ -41,7 +44,7 @@ namespace Boo
     struct FInputMouseStruct
     {
         int id;
-         /**
+        /**
          * @brief 滚动事件类型 1: 按下 0: 释放 2: 移动
          */
         int type;
@@ -50,7 +53,6 @@ namespace Boo
     };
     struct FNodeTouchEvent
     {
-        int id;
         /**
          * @brief UI坐标X
          */
@@ -67,36 +69,41 @@ namespace Boo
          * @brief UI世界坐标Y
          */
         float worldY;
-         /**
+        /**
+         * @brief 是否在区域范围内
+         */
+        bool isIn;
+    };
+    struct FNodeTouchEventStruct
+    {
+        /**
          * @brief 是否拦截
          * 默认不拦截
          */
         bool isIntercept;
-         /*
-        * 是否在区域范围内
-        */
-        bool isIn;
-        // /**
-        //  * @brief 视图坐标X
-        //  */
-        // float viewX;
-        // /**
-        //  * @brief 视图坐标Y
-        //  */ 
-        // float viewY;
-       
+        /**
+         * @brief 输入事件
+         */
+        FNodeTouchEvent event;
+        std::map<int, std::function<void(FNodeTouchEvent &)>> funcs;
     };
     struct FNodeTouchStruct
     {
-        int id;
-        std::string targetUUID;
-        Node2D *node;
-        FNodeTouchEvent event;
-        bool isTouch;
         /**
-         * @brief 节点输入事件类型 1: 按下 0: 释放 2: 移动
+         * @brief 节点UUID
          */
-        int type;
-        std::function<void(FNodeTouchEvent &)> func;
+        std::string targetUUID;
+        /**
+         * @brief 节点
+         * 节点销毁后指针为nullptr
+         */
+        Node2D *node;
+         /**
+         * @brief 是否触摸节点
+         */
+        bool isTouch;
+        FNodeTouchEventStruct touchStartEvent;
+        FNodeTouchEventStruct touchMoveEvent;
+        FNodeTouchEventStruct touchEndEvent;
     };
 }

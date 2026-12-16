@@ -38,9 +38,9 @@ namespace Boo
     }
     void Component::_destroyBefore()
     {
+        this->_isValid = false;
         ObjectDatas::removeComponent(this);
         this->OnDestroy();
-        this->_isValid = false;
     }
     void Component::_privateDestroy()
     {

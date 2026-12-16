@@ -17,7 +17,7 @@
 
 ## 字段版本差异：接入前必须核对
 
-历史导出约定以 `sourceColorRect` 保存有效区域，`rotated` 位于帧条目顶层。当前仓库的 [AtlasAsset](../../../../engine/core/asset/atlas-asset.cpp) 实际读取的是 `data["sourceColor"]`，旋转标记则从 `data["frame"]["rotated"]` 读取。两者不能直接视为同一契约。
+历史导出约定以 `sourceColorRect` 保存有效区域，`rotated` 位于帧条目顶层。当前仓库的 [AtlasAsset](../../../basic/asset/resources/atlas-asset.md) 实际读取的是 `data["sourceColor"]`，旋转标记则从 `data["frame"]["rotated"]` 读取。两者不能直接视为同一契约。
 
 面向此实现，禁旋转单页描述可写为：
 

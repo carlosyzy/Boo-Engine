@@ -44,14 +44,4 @@ char id=48 x=1 y=1 width=18 height=37 xoffset=2 yoffset=8 xadvance=22 page=0 chn
 
 白色字形可以运行时染色；彩色字形或预烘焙描边要确认材质效果和额外 padding。普通位图字体的这套流程不等同于 SDF/MSDF。
 
-## Boo Engine 接入差异
-
-以当前 [BMFontAsset](../../../../engine/core/asset/bmfont-asset.cpp) 和 [BMFontManager](../../../../engine/core/font/bmfont-manager.cpp) 为依据；其他版本需重新核对：
-
-- 文本与 XML 有解析入口，不能因此推断支持 BMFont 二进制或其他工具的工程文件。文本解析使用固定顺序的 `sscanf`，应保留示例中的字段顺序。
-- 当前渲染取得第 0 页纹理，不能仅因描述里存在 `page` 字段就启用多页。默认导出 `pages=1`、所有 `page=0`。
-- 半角空格的行宽统计固定使用生成字号的 1/3；绘制循环却先检查字形是否存在。完全省略 id=32 可能出现“统计了空格宽，但后续字未推进”的差异，因此应显式输出 id=32 的零尺寸条目。其 `xadvance` 仍不能改变当前引擎的半角空格规则。全角空格可用 id=12288、零尺寸和明确步进。
-- 当前排版未按 `base` 重新调整字形，也未应用 kerning 对；需要正确的 `yoffset` 和逐字步进，不能只改 base 期待画面移动。
-- 当前文本解析按 `char` 前缀匹配，`chars count=...` 也会进入逐字分支且未检查转换结果。生成端应独立校验条目；Boo 接入时需检查解析结果，此解析器问题不应通过给通用文件删除标准计数字段来掩盖。
-
-这些是运行时兼容注意事项，不应推广为 BMFont 格式本身的限制。
+Boo Engine 运行时的解析差异见 [踩坑记录](pitfalls.md)。

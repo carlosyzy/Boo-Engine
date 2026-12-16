@@ -99,25 +99,6 @@ void Game::init(Linux *platform) {
 #if defined(BOO_PLATFORM_LINUX)
     this->_linux = platform;
     LOGI("[Boo:Game]::INIT LINUX");
-
-    // // 初始化帧率
-    // this->_frameRate = config.fps <= 0 ? 60 : config.fps;
-    // this->_alphaTime = config.alphaTime <= 0 ? 0.3 : config.alphaTime;
-    // // // 初始化设计尺寸
-    // // int designWidth = config.designWidth <= 0 ? platform->getWidth() :
-    // config.designWidth;
-    // // int designHeight = config.designHeight <= 0 ? platform->getHeight() :
-    // config.designHeight;
-    // // // 初始化适配模式
-    // // UIDesignFitMode fitMode = config.fitMode;
-    // // view = new View(platform->getWidth(), platform->getHeight(), fitMode,
-    // designWidth, designHeight); screen = new Screen();
-    // screen->setDesignFitMode(config.fitMode);
-    // screen->resizeLogical(platform->getLogicalWidth(),
-    // platform->getLogicalHeight());
-    // screen->resizePhysical(platform->getPhysicalWidth(),
-    // platform->getPhysicalHeight()); screen->resizeDesign(config.designWidth,
-    // config.designHeight); this->_initModules(); this->start();
 #endif
 }
 void Game::init(Android *platform) {
@@ -374,6 +355,7 @@ void Game::_clearUpdate(float &dt) {
         this->_curScene->clearNodeFrameFlag();
     }
     screen->clearFrameTransformFlag();
+    input->clear();
 }
 /**
  * @brief 鼠标按钮事件

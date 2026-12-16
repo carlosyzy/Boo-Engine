@@ -522,7 +522,6 @@ namespace Boo
 		_m_isDragging = true;
 		_m_touchLastX = event.x;
 		_m_touchLastY = event.y;
-		event.isIntercept = false;
 	}
 
 	// 移动：按布局轴增量拖动item(垂直改y/水平改x)，随后做循环复用补位与钳制
