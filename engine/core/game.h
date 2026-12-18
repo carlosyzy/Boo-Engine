@@ -5,10 +5,16 @@
 #include <vector>
 #include <unordered_map>
 #include <cstdint>
+#include <mutex>
+#include <thread>
+#include <condition_variable>
+#include <deque>
+#include "vulkan/vulkan_core.h"
 class Windows;
 class MacOS;
 class Android;
 class HarmonyOS;
+class Linux;
 namespace Boo
 {
     class Scene;
@@ -18,6 +24,7 @@ namespace Boo
     class Node2D;
     class Renderer;
     class Component;
+    class ObjectDestory;
 
     enum class UIDesignFitMode
     {
@@ -33,40 +40,85 @@ namespace Boo
          * 高适配(高度不变，宽度按比例缩放,超出部分裁剪,常用于横屏游戏)
          */
         Height,
+        /**
+         * 全屏适配(宽度和高度都按比例缩放,超出部分裁剪,常用于全屏游戏)
+         */
+        Full,
     };
-    struct InitConfig
+    struct WindowConfig
     {
-        int fps;
-        int designWidth;
-        int designHeight;
-        UIDesignFitMode fitMode;
-    };
-    struct ScheduleInfo
-    {
-        std::function<void()> func;
-        void *instance;
-        float interval;
-        float time;
-        bool isOnce;
-        bool clearFlag;
-        ScheduleInfo()
-            : func(), instance(nullptr), interval(0.0f), time(0.0f), isOnce(false), clearFlag(false)
-        {
-        }
-        ScheduleInfo(std::function<void()> f, void *i, float in, bool once)
-        {
-            this->func = f;
-            this->instance = i;
-            this->interval = in;
-            this->isOnce = once;
-            this->time = 0.0f;
-            this->clearFlag = false;
-        }
+        /**
+         * @brief 窗口标题
+         */
+        std::string title;
+        /**
+         * @brief 窗口图标
+         */
+        std::string icon;
+        /**
+         * @brief 窗口宽度
+         */
+        int width;
+        /**
+         * @brief 窗口高度
+         */
+        int height;
+        /**
+         * @brief 窗口是否全屏
+         */
+        bool isFullscreen;
     };
 
+    struct InitConfig
+    {
+        /**
+         * @brief 游戏名称
+         */
+        std::string name;
+        /**
+         * @brief 帧率
+         */
+        int fps;
+        /**
+         * @brief 设计宽度
+         */
+        int designWidth;
+        /**
+         * @brief 设计高度
+         */
+        int designHeight;
+        /**
+         * @brief 适配模式
+         */
+        UIDesignFitMode fitMode;
+        /**
+         * @brief 启动页时间
+         */
+        float alphaTime;
+    };
     class Game
     {
     private:
+        /**
+         * @brief 互斥锁
+         */
+         std::mutex _queueMutex;
+         /**
+          * @brief 待执行任务的队列
+          */
+         std::deque<std::function<void(Game&)>> _jobs;
+         /**
+          * @brief 让线程等待和被唤醒的工具
+          */
+         std::condition_variable _queueCv;
+    public:
+        void post(std::function<void(Game&)> job);
+    private:
+        float _alphaTime;
+        /**
+         * @brief 时间间隔
+         */
+        long long _deltaTime;
         /**
          * @brief 引擎设置帧率
          */
@@ -75,131 +127,93 @@ namespace Boo
          * @brief 实际帧率
          */
         int _fps;
-        long long _deltaTime;
-
-        /**
-         * @brief 视图是否改变
-         */
-        bool _viewChanged = false;
-        long long _viewChangedTime = 0;
+    private:
         /**
          * @brief 当前场景
          */
         Scene *_curScene;
-    
+        // /**
+        //  * @brief 清理场景
+        //  */
+        // Scene *_prevScene;
+    private:
+        // 清理对象相关
+        ObjectDestory *_objectDestory;
+
     private:
         // 平台相关
         Windows *_windows;
         MacOS *_macos;
         Android *_android;
         HarmonyOS *_harmonyos;
-    private:
-        // 调度器相关
-        uint64_t _scheduleNextID_ = 0;
-        std::unordered_map<int, ScheduleInfo> _schedules;
-    private:
-        std::vector<int> _scheduleClearCaches;
-        // 组件清理相关
-        std::vector<Component *> _compClearCaches;
-        // 节点清理相关
-        std::vector<Node *> _nodeClearCaches;
+        Linux *_linux;
     private:
         /**
-         * @brief 初始化事件系统
+         * @brief 游戏名称
          */
-        void _initEvent();
+        std::string _name;
+        bool _isClose;
+        bool _isStarted;
+        bool _isRunning;
+    private:
         /**
-         * @brief 初始化输入系统
+         * @brief 初始化游戏设置
          */
-        void _initInput();
+        void _initSetting();
         /**
-         * @brief 初始化资产系统
+         * @brief 初始化本地缓存
          */
-        void _initAssets();
-        /**
-         * @brief 初始化音频系统
-         */
-        void _initAudio();
-        /**
-         * @brief 初始化性能分析系统
-         */
-        void _initProfiler();
+        void _initLocalCaches();
         /**
          * @brief 初始化渲染系统
          */
         void _initRenderer();
-
         /**
          * @brief 初始化透明度系统
          */
         void _initAlpha();
-
-        /**
-         * @brief 初始化视图
-         * @param uiDesignWidth 设计宽度
-         * @param uiDesignHeight 设计高度
-         * @param fitMode 适配模式
-         * @param width 实际宽度
-         * @param height 实际高度
-         */
-        void _initView(int width, int height, InitConfig &config);
-
-        void _update(float dt);
-        void _updateSchedules(float dt);
-        void _updateSystem(float dt);
-        void _lateUpdate(float dt);
-        void _render(float dt);
-        void _clear();
-        void _updateClearCaches();
-
+    private:
+        void _tickPlatform();
+        void _tickMain();
+        void _update(float &dt);
+        void _systemUpdate(float &dt);
+        void _lateUpdate(float &dt);
+        void _renderUpdate(float &dt);
+        void _clearUpdate(float &dt);
     public:
-        Game();
+       std::string getName();
+    public:
+        Game(std::string projectName);
         ~Game();
-        void init(Windows *windows, InitConfig &config);
-        void init(MacOS *macos, InitConfig &config);
-        void init(Android *android, InitConfig &config);
-        void init(HarmonyOS *harmonyos, InitConfig &config);
+        void init(Windows *platform);
+        void init(MacOS *platform);
+        void init(Android *platform);
+        void init(HarmonyOS *platform);
+        void init(Linux *platform);
+        void setVKSurfaceKHR(VkSurfaceKHR surface,int logicalWidth, int logicalHeight, int physicalWidth, int physicalHeight);
+        void destroyVKSurfaceKHR();
         Windows *getWindows();
         MacOS *getMacOS();
         Android *getAndroid();
         HarmonyOS *getHarmonyOS();
+        Linux *getLinux();
+       
 
         void setFrameRate(int frameRate);
-        const int getFrameRate() const;
-        const int getFps() const;
+        const int getFrameRate();
+        const int getFps();
         Scene *getScene();
         void openScene(Scene *scene);
-        void destroyScene();
-        void resizeView(const int width, const int height);
-        // typename T: 表示一个类型参数，通常指类的类型
-        // typename Func: 表示另一个类型参数，通常指函数类型（函数指针、成员函数指针、函数对象等）
-        template <typename T, typename Func>
-        int schedule(Func func, T *instance, float interval)
-        {
-            int id = this->_scheduleNextID_++;
-            auto callback = [instance, func]()
-            {
-                (instance->*func)();
-            };
-            this->_schedules[id] = ScheduleInfo(callback, instance, interval, false);
-
-            return id;
-        }
-        template <typename T, typename Func>
-        int scheduleOnce(Func func, T *instance, float interval)
-        {
-            int id = this->_scheduleNextID_++;
-            auto callback = [instance, func]()
-            {
-                (instance->*func)();
-            };
-            ScheduleInfo scheduleInfo(callback, instance, interval, true);
-            this->_schedules[id] = scheduleInfo;
-            return id;
-        }
-        void unschedule(int scheduleID);
+        void resize(int logicalWidth, int logicalHeight, int physicalWidth, int physicalHeight);
+    public:
+        void start();
+        void stop();
+        void close();
+        void loop();
+    public:
         void addCompClearCaches(Component *comp);
         void addNodeClearCaches(Node *node);
+    public:
         /**
          * @brief 更新鼠标状态
          *
@@ -238,8 +252,14 @@ namespace Boo
          * @param y 触摸Y坐标
          */
         void updateTouch(int action, float x, float y);
-
-        void tick();
+        /**
+         * @brief 窗口最小化
+         */
+        void windowMinify();
+        /**
+         * @brief 窗口恢复
+         */ 
+        void windowRestore();
     };
 
 } // namespace Boo

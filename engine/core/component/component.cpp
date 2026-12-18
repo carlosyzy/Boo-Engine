@@ -3,67 +3,104 @@
 #include "log.h"
 #include "core/util/uuid-util.h"
 #include "core/scene/node.h"
+#include "core/component/component-activator.h"
+#include "core/builtin/object-datas.h"
 
 namespace Boo
 {
 
-    Component::Component(std::string name, Node *node, std::string uuid) : _isAwaked(false),
-                                                                           _uuid(uuid),
+    Component::Component(std::string name, Node *node, std::string uuid) : _uuid(uuid),
                                                                            _name(name),
                                                                            _layer(EComponentLayer::Default),
                                                                            _node(node),
-                                                                           _isEnabled(true),
-                                                                           _isEnabledInHierarchy(false)
-
+                                                                           _isEnabled(true)
     {
         if (this->_uuid.size() <= 0)
         {
             this->_uuid = UuidUtil::generateUUID();
         }
+        // 组件默认启用
+        this->_isEnabled = true;
+        this->_isValid = true;
+        ObjectDatas::addComponent(this);
     }
-    void Component::setProperty(json &data)
+    void Component::_awakeBefore()
     {
-        // 从json中获取组件的属性
-        // uuid
-        if (data.contains("uuid") && data["uuid"].is_string())
-        {
-            this->_uuid = data["uuid"].get<std::string>();
-        }
-        // 可见enable
-        if (data.contains("enable") && data["enable"].is_boolean())
-        {
-            this->setEnabled(data["enable"].get<bool>());
-        }
+        this->OnAwake();
+    }
+    void Component::_enableBefore()
+    {
+        this->OnEnable();
+    }
+    void Component::_disableBefore()
+    {
+        this->OnDisable();
+    }
+    void Component::_destroyBefore()
+    {
+        this->_isValid = false;
+        ObjectDatas::removeComponent(this);
+        this->OnDestroy();
+    }
+    void Component::_privateDestroy()
+    {
+        this->setEnabled(false);
+        ComponentActivator::destroyComponent(this);
+        game->addCompClearCaches(this);
+    }
+    const std::string Component::getUuid()
+    {
+        return this->_uuid;
+    }
+    const std::string Component::getName()
+    {
+        return this->_name;
+    }
+    Node *Component::getNode()
+    {
+        return this->_node;
+    }
+    EComponentLayer Component::getLayer()
+    {
+        return this->_layer;
+    }
+    bool Component::getValid()
+    {
+        return this->_isValid;
+    }
+
+    bool Component::getEnabled()
+    {
+        return this->_isEnabled;
+    }
+    bool Component::getEnabledInHierarchy()
+    {
+        return this->_isEnabled && this->_node && this->_node->getActiveInHierarchy();
     }
 
     void Component::setEnabled(bool enabled)
     {
-        this->_isEnabled = enabled;
         if (this->_node == nullptr)
+        {
             return;
-        this->setNodeActiveInHierarchy(this->_node->getActiveInHierarchy());
-    }
-
-    void Component::setNodeActiveInHierarchy(bool isActiveInHierarchy)
-    {
-        bool isEnableInHierarchy = isActiveInHierarchy && this->_isEnabled;
-        if (this->_isEnabledInHierarchy == isEnableInHierarchy)
-        {
-            return; // 状态未改变
         }
-        this->_isEnabledInHierarchy = isEnableInHierarchy;
-        if (this->_isEnabledInHierarchy)
+        if (this->_isEnabled == enabled)
         {
-            if (!this->_isAwaked)
-            {
-                this->_isAwaked = true;
-                this->OnAwake();
-            }
-            this->OnEnable();
+            return;
+        }
+        this->_isEnabled = enabled;
+        if (!this->_node->getActiveInHierarchy())
+        {
+            return;
+        }
+        if (enabled)
+        {
+            ComponentActivator::awakeComponent(this);
+            ComponentActivator::enableComponent(this);
         }
         else
         {
-            this->OnDisable();
+            ComponentActivator::disableComponent(this);
         }
     }
     /**
@@ -96,7 +133,10 @@ namespace Boo
     }
     void Component::destroy()
     {
-        game->addCompClearCaches(this);
+        this->_node->removeComponent(this);
+    }
+    void Component::OnDestroy() {
+       
     }
 
     Component::~Component()

@@ -1,24 +1,32 @@
 #pragma once
-#include "core/asset/asset-struct.h"
 namespace Boo
 {
-
+    class AssetManager;
     class AssetBuiltin
     {
     private:
-        void _initDefaultTextureLogo();
-        void _initDefaultShaderUI();
-        void _initDefaultShaderUIMask();
-        void _initDefaultShaderUnlit();
-        void _initDefaultMaterialUI();
-        void _initDefaultMaterialUIMask();
-        void _initDefaultMaterialUnlit();
+        AssetManager *_manager = nullptr;
+    private:  
+        void _initDefaultTexture();
+        // ui-mesh
         void _initDefaultMeshUI();
-        void _initDefaultFont();
+        // ui材质-shader
+        void _initDefaultUIShader();
+        void _initDefaultUIMaterial();
+        // ui-mask材质-shader
+        void _initDefaultUIMaskShader();
+        void _initDefaultUIMaskMaterial();
+        // ui-trail材质-shader
+        void _initDefaultUITrailShader();
+        void _initDefaultUITrailMaterial();
+
+        void _initDefaultBmFont();
+
+        void _initDefaultShaderUnlit();
+        void _initDefaultMaterialUnlit();
 
     public:
-        AssetBuiltin();
-        void init();
+        AssetBuiltin(AssetManager *manager);
         ~AssetBuiltin();
     };
 

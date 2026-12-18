@@ -4,42 +4,48 @@
 #include <memory> // 智能指针头文件
 #include <thread> // 线程头文件
 #include <string>
+#include <mutex>
+#include <thread>
+#include <future>
+#include <utility>
+
 class Windows;
 class Android;
 class MacOS;
 class HarmonyOS;
+class Linux;
 class Game;
 namespace Boo
 {
-    enum class UIDesignFitMode;
     struct InitConfig;
 }
 class Engine
 {
+    private :
+        std::thread m_engineThread;
 
 public:
-    Engine();
+    Engine(std::string projectName);
     /**
-     * window 平台下传入内置的Window封装
-     * @param uiDesignWidth 设计宽度
-     * @param uiDesignHeight 设计高度
-     * @param fitMode 适配模式
+     * macos 平台下传入内置的MacOS封装
+     * @param macos MacOS封装
      */
-    void init(Windows *windows,Boo::InitConfig &config);
+    void init(MacOS *platform);
+    /**
+     * windows 平台下传入内置的Windows封装
+     * @param windows Windows封装
+     */
+    void init(Windows *platform);
     /**
      * android 平台下传入内置的Android封装
      * @param android Android封装
-     * @param uiDesignWidth 设计宽度
-     * @param uiDesignHeight 设计高度
-     * @param fitMode 适配模式
-     * @param width 实际宽度
-     * @param height 实际高度
      */
-    void init(Android *android,Boo::InitConfig &config);
-    void init(MacOS *macos,Boo::InitConfig &config);
-    void init(HarmonyOS *harmonyos,Boo::InitConfig &config);
-
-    void tick();
-
+    void init(Android *platform);
+    /**
+    * harmonyos 平台下传入内置的HarmonyOS封装
+    * @param platform
+    */
+    void init(HarmonyOS *platform);
+    void loop();
     ~Engine();
 };

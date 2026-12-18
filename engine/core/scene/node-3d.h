@@ -3,12 +3,12 @@
 
 namespace Boo
 {
-    class MeshRenderer;
+    class Renderer;
 
     class Node3D : public Node
     {
     private:
-        MeshRenderer *_meshRenderer;
+       Renderer *_renderer;
 
     protected:
         void _updateWorldTransform() override;
@@ -30,18 +30,14 @@ namespace Boo
         /**
          * 获取UI渲染组件
          */
-        MeshRenderer *getMeshRenderer();
+        Renderer *getRenderer();
         /**
 		 * 获取世界矩阵的逆转置矩阵
 		 */
 		const Mat4 &getWorldMatrixIT();
-        void update(float deltaTime) override;
-        void lateUpdate(float deltaTime) override;
         void clearNodeFrameFlag() override;
         void destroy() override;
         ~Node3D();
     };
 
 } // namespace Boo
-
-#include "node-3d-impl.h"

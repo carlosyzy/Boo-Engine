@@ -26,18 +26,18 @@ namespace Boo
 		// logo splash
 		Node2D *_ndSplash;
 		UISprite *_spriteSplash;
-		float _alphaDuration;
-		float _splashAlphaNum;
-		bool _isAlphaEnd = false;
-		void _init();
+		bool _isInited=false;
+		
 		void _initAlpha();
 		void _initAlphaBg();
 		void _initAlphaSplash();
-
-		void _updateLogoAlpha(float deltaTime);
+	private:
+		float _launchDt=0;
+		float _launchDuration=1;
 	public:
 		Alpha(const std::string name, const std::string uuid = "");
-		void update(float deltaTime) override;
+		void init(float alphaTime);
+		void update(float &dt) override;
 		void destroy() override;
 		~Alpha();
 	};

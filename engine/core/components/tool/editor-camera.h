@@ -47,12 +47,10 @@ namespace Boo
         EditorCamera(std::string name, Node *node, std::string uuid);
         void OnAwake() override;
         void OnEnable() override;
-        void setProperty(json &data) override;
         void Update(float deltaTime) override;
         void LateUpdate(float deltaTime) override;
         void OnDisable() override;
-        void OnDestroy() override {};
-        void destroy() override;
+        void OnDestroy() override;
         ~EditorCamera() override;
     };
     REGISTER_COMPONENT(EditorCamera, "Virtual Camera Component")

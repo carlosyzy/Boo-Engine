@@ -10,7 +10,6 @@ std::vector<uint8_t> SDFUtil::generateSDF(const std::vector<uint8_t> &pixels, in
     std::vector<SDFStruct> sdfStructs(width * height);
     // 初始化SDFStruct
     SDFUtil::_initialize(pixels, width, height, sdfStructs);
-    // SDFUtil::_logSDF(sdfStructs, width, height);
     // 第一次遍历：从左到右，从上到下
     for (int y = 0; y < height; ++y)
     {
@@ -61,7 +60,6 @@ std::vector<uint8_t> SDFUtil::generateSDF(const std::vector<uint8_t> &pixels, in
             }
         }
     }
-    // SDFUtil::_logSDF(sdfStructs, width, height);
     //归一化 颜色值
     for (int y = 0; y < height; ++y)
     {
@@ -73,7 +71,6 @@ std::vector<uint8_t> SDFUtil::generateSDF(const std::vector<uint8_t> &pixels, in
             outDatas[idx] = static_cast<uint8_t>((normalized + 1.0f) * 0.5f * 255);
         }
     }
-    // SDFUtil::_logSDF(outDatas, width, height);
     // FileUtil::saveAtlasAsPGM("sdf1.pgm", outDatas, width, height);
     return outDatas;
 }
@@ -94,7 +91,6 @@ void SDFUtil::_initialize(const std::vector<uint8_t> &pixels, int width, int hei
             sdfStructs[index].sdfValue = 0.0f;
         }
     }
-    // SDFUtil::_logSDF(sdfStructs, width, height);
     // 初始化距离和最近点
     for (uint32_t y = 0; y < height; ++y)
     {
@@ -159,57 +155,6 @@ void SDFUtil::_updatePixel(std::vector<SDFStruct> &sdfStructs, int width, int he
         current.dis = distanceSquared;
         current.dx = neighbor.dx;
         current.dy = neighbor.dy;
-    }
-}
-/**
- * @brief 日志SDF
- *
- * @param sdfStructs
- * @param width
- * @param height
- */
-void SDFUtil::_logSDF(const std::vector<SDFStruct> &sdfStructs, int width, int height)
-{
-    for (uint32_t y = 0; y < height; y++)
-    {
-        for (uint32_t x = 0; x < width; x++)
-        {
-            const int index = y * width + x;
-            const SDFStruct &sdf = sdfStructs[index];
-            std::string color = RESET;
-            if (sdf.dis <= 0.0)
-                color = RED;
-            std::string sdfInfo = std::to_string(sdf.dis);
-            // if (sdf.dis > 1000.0)
-            //     sdfInfo = "x";
-            // 根据SDFStruct的内容输出，这里假设你有一个数值字段叫value
-            std::cout << color << std::setw(6) << std::fixed << std::setprecision(1) << sdf.sdfValue << RESET;
-        }
-        std::cout << std::endl; // 每行结束后换行
-    }
-}
-/**
- * @brief 日志SDF
- *
- * @param sdfStructs
- * @param width
- * @param height
- */
-void SDFUtil::_logSDF(const std::vector<uint8_t> &pixels, int width, int height)
-{
-    for (uint32_t y = 0; y < height; y++)
-    {
-        for (uint32_t x = 0; x < width; x++)
-        {
-            const int index = y * width + x;
-            const uint8_t &pixel = pixels[index];
-            std::string color = RESET;
-            if (pixel >= 128)
-                color = RED;
-            // 根据SDFStruct的内容输出，这里假设你有一个数值字段叫value
-            std::cout << color << std::setw(10) << std::fixed << std::setprecision(3) << (int)pixel << RESET;
-        }
-        std::cout << std::endl; // 每行结束后换行
     }
 }
 
