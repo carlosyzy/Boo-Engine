@@ -2,7 +2,7 @@
 #include "boo.h"
 #include "log.h"
 #include "core/game.h"
-#include "core/builtin/platform.h"      //内置平台判断
+#include "core/private/platform.h"      //内置平台判断
 #include "core/platforms/windows/windows.h"     //windows下的窗口封装
 #include "core/platforms/android/android.h"     //android下的窗口封装
 #include "core/platforms/macos/macos.h"         //macos下的窗口封装

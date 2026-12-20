@@ -302,6 +302,7 @@ namespace BooGfx
         {
             return true;
         }
+        if (_jointIndices != mesh->_jointIndices || _jointWeights != mesh->_jointWeights) return false;
         // 顶点数据不一样，直接返回false
         if (this->_vertices.size() != mesh->_vertices.size())
         {
@@ -371,6 +372,28 @@ namespace BooGfx
     bool GfxMesh::isVisible()
     {
         return this->_isVisible;
+    }
+
+
+    void GfxMesh::setSkinData(const std::vector<uint32_t>& joints, const std::vector<float>& weights)
+    {
+        _jointIndices = joints;
+        _jointWeights = weights;
+    }
+
+    const std::vector<uint32_t>& GfxMesh::getJointIndices() const
+    {
+        return _jointIndices;
+    }
+
+    const std::vector<float>& GfxMesh::getJointWeights() const
+    {
+        return _jointWeights;
+    }
+
+    size_t GfxMesh::getVertexCount() const
+    {
+        return _vertices.size() / 20;
     }
 
 }

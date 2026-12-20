@@ -7,7 +7,7 @@
 #include <mutex>
 #include <atomic>
 #include "core/gfx/gfx-manager.h"
-#include "core/builtin/platform.h"
+#include "core/private/platform.h"
 #include "vulkan/vulkan_core.h"
 #if defined(BOO_PLATFORM_LINUX)
    #include <GLFW/glfw3.h>

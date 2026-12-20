@@ -41,3 +41,5 @@ description: 配置 JSON 材质、纹理槽与属性，并编写和编译 GLSL �
 - [blink.frag](templates/blink.frag)：带 push constant 的片元着色器模板。
 - [Renderer](../renderer/SKILL.md)：使用材质的渲染组件。
 - [Asset](../asset/SKILL.md)：资源加载与内置资源常量。
+
+3D图形资源见 [3D 内置 Shader](resources/shader-builtin-3d.md) 与 [3D 内置材质](resources/material-builtin-3d.md)，不要套用 UI 顶点输入布局。

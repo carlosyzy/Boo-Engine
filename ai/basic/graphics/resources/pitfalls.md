@@ -3,7 +3,7 @@
 ## 格式
 
 - 材质 `.mtl` 是 JSON，不能使用 Wavefront MTL 文本格式。
-- 加载器要求 `layer` / `type` / `vert` / `frag` 四个字段；`layer` 为 UI=0 或 Model=1，`type` 为 Opaque=0 或 Transparent=1。Model 枚举存在不代表停用的模型渲染组件可用。
+- 加载器要求 `layer` / `type` / `vert` / `frag` 四个字段；`layer` 为 UI=0 或 Model=1，`type` 为 Opaque=0 或 Transparent=1。[GLBModel](../../components/resources/glb-model.md) 默认使用 Model 层的 Unlit 材质，自定义材质需匹配 `mainTexture` 纹理槽。
 - `vert` / `frag` 引用离线编译后的 `.spv`；运行时 GLSL 创建函数当前返回空。
 
 ## 属性与纹理绑定

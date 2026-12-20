@@ -1,7 +1,7 @@
 #include "bmfont-manager.h"
 #include "freetype-mgr.h"
 #include "log.h"
-#include "core/builtin/platform.h"
+#include "core/private/platform.h"
 #include "core/gfx/gfx-manager.h"
 #include "core/util/uuid-util.h"
 #include "core/util/fmt-util.h"

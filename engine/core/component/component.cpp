@@ -4,7 +4,7 @@
 #include "core/util/uuid-util.h"
 #include "core/scene/node.h"
 #include "core/component/component-activator.h"
-#include "core/builtin/object-datas.h"
+#include "core/private/object-datas.h"
 
 namespace Boo
 {

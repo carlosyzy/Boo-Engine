@@ -27,7 +27,7 @@
 
 - `UIMask` 用于裁剪子节点内容，不是弹窗的黑色遮罩图片。弹窗遮罩请添加 `UIInputEventIntercept`，见 [Components](../../components/SKILL.md)。
 
-## 当前能力边界
+## 3D 模型
 
-- `MeshRenderer`、`SkyComponent` 当前头文件整体注释，`ModelComponent` 同样停用，GLB 创建返回 `nullptr`；不要生成可运行的 3D 模型加载示例。
-- `Node3D`、透视相机存在不代表模型渲染链路已恢复。
+- 模型不可见时检查相机分组、投影、朝向与模型尺度，再检查网格和材质。见 [MeshRenderer](mesh-renderer.md)。
+- `SkyComponent` 仍停用。

@@ -257,16 +257,15 @@ namespace Boo
         }
         Asset *AssetTask::_createGLBAsset(const std::string &assetPath)
         {
-                GLBAsset *glbAsset = nullptr;
-                // std::vector<uint8_t> bytes = {};
-                // game->getWindows()->loadBinary(assetPath, bytes);
-                // if (bytes.empty())
-                // {
-                //     return nullptr;
-                // }
-                // std::string name = std::filesystem::path(assetPath).filename().string();
-                // GLBAsset *glbAsset = new GLBAsset(assetPath, name);
-                // glbAsset->create(bytes);
+                 std::vector<uint8_t> bytes;
+                this->_manager->getFileLoader()->loadBinary("assets/" + assetPath, bytes);
+                if (bytes.empty())
+                {
+                        return nullptr;
+                }
+                std::string name = std::filesystem::path(assetPath).filename().string();
+                GLBAsset *glbAsset = new GLBAsset(this->_manager, assetPath, name);
+                glbAsset->create(bytes);
                 return glbAsset;
         }
         Asset *AssetTask::_createBMFontAsset(const std::string &assetPath)

@@ -1,6 +1,6 @@
 ---
 name: components
-description: 使用 engine/core/components 下的内置组件：UIButton、UISlider、UIInputEventIntercept、UIListView、UIListViewItem 和 EditorCamera。
+description: 使用 engine/core/components 下的内置组件：UIButton、UISlider、UIInputEventIntercept、UIListView、UIListViewItem、EditorCamera 和 GLBModel（3D 模型显示）。
 ---
 
 # Components
@@ -15,10 +15,10 @@ description: 使用 engine/core/components 下的内置组件：UIButton、UISli
 | `ui/ui-list-view/` | UIListView | `UIListView` | 可用 | 虚拟化列表 |
 | `ui/ui-list-view/` | UIListViewItem | `UIListViewItem` | 可用 | 列表项，由列表自动补齐 |
 | `tool/` | EditorCamera | `EditorCamera` | 可用 | 模拟编辑器相机，预览与视角切换 |
-| `3d/` | ModelComponent | `ModelComponent` | 停用 | 注册宏已注释 |
+| `3d/` | GLBModel | `GLBModel` | 可用 | [显示 GLB 模型及其节点层级](resources/glb-model.md) |
 | `tool/` | GroundGrid | `GroundGrid` | 停用 | 头文件整体注释 |
 
-`Camera`、`UISprite`、`UIBMFontText`、`UIMask`、`UIParticle`、`UITrail` 也是内置组件，源码在 `core/renderer` 下，见 [Renderer](../renderer/SKILL.md)。
+`Camera`、`MeshRenderer`、`UISprite`、`UIBMFontText`、`UIMask`、`UIParticle`、`UITrail` 也是内置组件，源码在 `core/renderer` 下，见 [Renderer](../renderer/SKILL.md)。
 
 ## UIButton
 
@@ -50,3 +50,5 @@ description: 使用 engine/core/components 下的内置组件：UIButton、UISli
 - [ui-list-view-item.h](../../../engine/core/components/ui/ui-list-view/ui-list-view-item.h)
 - [editor-camera.h](../../../engine/core/components/tool/editor-camera.h)
 - [踩坑记录](resources/pitfalls.md)：点击时机、滑块回调与列表复用的易错点。
+
+GLBModel 现在支持静态网格、蒙皮网格与动画片段注册，详见 [模型加载](resources/glb-model.md) 和 [Animation](../animation/SKILL.md)。

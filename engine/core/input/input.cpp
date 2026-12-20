@@ -9,7 +9,7 @@
 #include "core/screen/screen.h"
 #include "core/math/mat4.h"
 #include "core/math/vec3.h"
-#include "core/builtin/object-datas.h"
+#include "core/private/object-datas.h"
 
 namespace Boo
 {

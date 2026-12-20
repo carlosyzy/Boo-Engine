@@ -55,7 +55,6 @@ namespace BooGfx
         void _cleanRenderTexture();
         void _resetRenderTexture();
 
-
         // 帧缓冲区:它连接了渲染通道（Render Pass） 和交换链图像（Swap Chain Images）
         std::vector<VkFramebuffer> _framebuffers;
         // 命令缓冲区是用于记录和执行 GPU 命令的内存块。在 Vulkan 中，几乎所有渲染操作都需要通过命令缓冲区来执行。
@@ -65,13 +64,24 @@ namespace BooGfx
         void _cleanFramebuffers();
         void _cleanCommandBuffers();
 
-        size_t _uiBatchCount = 0;
+        // UI渲染批次
         std::vector<GfxRendererInstance *> _uiBatches;
-        // 	std::vector<GfxMesh *> _3dOpaqueMeshes;
-        // 	std::vector<GfxMaterial *> _3dOpaqueMaterials;
-        std::vector<GfxRendererInstance *> _destroyCacheInstances;
-
         void _submitRendererTargetObjectUI(GfxMaterial *material, GfxMesh *mesh);
+        
+        // 3D渲染批次
+        void _submitRendererTargetObjectModel(GfxMaterial *material, GfxMesh *mesh);
+        // 3D不透明渲染批次
+        std::vector<GfxMesh *> _3dOpaqueMeshes;
+        std::vector<GfxMaterial *> _3dOpaqueMaterials;
+        std::map<std::string, GfxRendererInstance *> _3dOpaqueBatches;
+        void _submitRendererTargetObjectOpaqueModel(GfxMaterial *material, GfxMesh *mesh);
+        // 3D透明渲染批次
+        std::vector<GfxMesh *> _3dTransparentMeshes;
+        std::vector<GfxMaterial *> _3dTransparentMaterials;
+        std::map<std::string, GfxRendererInstance *> _3dTransparentBatches;
+        void _submitRendererTargetObjectTransparentModel(GfxMaterial *material, GfxMesh *mesh);
+        std::vector<GfxRendererInstance *> _destroyCacheInstances;
+        void _cleanRendererBatches();
 
         /**
          * @brief 重置命令缓冲区
@@ -124,6 +134,5 @@ namespace BooGfx
         void resetSwapChain();
         void destroy();
         ~GfxRendererCamera();
-       
     };
 }

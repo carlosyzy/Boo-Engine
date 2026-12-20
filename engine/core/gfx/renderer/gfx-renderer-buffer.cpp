@@ -4,6 +4,7 @@ namespace BooGfx
 {
     std::map<size_t, GfxBufferPool *> GfxRendererBuffer::_uboPools;
     std::map<size_t, GfxBufferPool *> GfxRendererBuffer::_instancePools;
+    std::map<size_t, GfxBufferPool *> GfxRendererBuffer::_ssboPools;
 
     GfxBuffer *GfxRendererBuffer::getUBOBuffer(GfxDevice *device, size_t size)
     {
@@ -84,6 +85,29 @@ namespace BooGfx
 
         return nullptr;
     }
+    GfxBuffer *GfxRendererBuffer::getSSBOBuffer(GfxDevice *device, size_t size)
+    {
+        auto it = _ssboPools.find(size);
+        if (it == _ssboPools.end())
+        {
+            it = _ssboPools.emplace(size, new GfxBufferPool()).first;
+        }
+        GfxBufferPool *pool = it->second;
+        for (auto &buffer : pool->buffers)
+        {
+            if (!buffer->getIsOccupied())
+            {
+                buffer->setIsOccupied(true);
+                return buffer;
+            }
+        }
+        GfxBuffer *buffer = new GfxBuffer(device);
+        buffer->create(size, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
+        buffer->setIsOccupied(true);
+        pool->buffers.push_back(buffer);
+        return buffer;
+    }
+
     void GfxRendererBuffer::clearUBOBuffers()
     {
         for (auto &pool : _uboPools)
@@ -97,6 +121,16 @@ namespace BooGfx
     void GfxRendererBuffer::clearInstanceBuffers()
     {
         for (auto &pool : _instancePools)
+        {
+            for (auto &buffer : pool.second->buffers)
+            {
+                buffer->setIsOccupied(false);
+            }
+        }
+    }
+    void GfxRendererBuffer::clearSSBOBuffers()
+    {
+        for (auto &pool : _ssboPools)
         {
             for (auto &buffer : pool.second->buffers)
             {

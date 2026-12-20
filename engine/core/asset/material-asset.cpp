@@ -370,12 +370,14 @@ namespace Boo
                 std::string path = texture["path"];
                 if (!name.empty())
                 {
-                    TextureAsset *asset =nullptr;
-                    if (!path.empty()) {
-                        asset = dynamic_cast<TextureAsset*>(this->_manager->getAsset(path, true));
+                    TextureAsset *asset = nullptr;
+                    if (!path.empty())
+                    {
+                        asset = dynamic_cast<TextureAsset *>(this->_manager->getAsset(path, true));
                     }
-                    else {
-                        asset = dynamic_cast<TextureAsset*>(this->_manager->getAsset(AssetBuiltinTexture::Alpha, true));
+                    else
+                    {
+                        asset = dynamic_cast<TextureAsset *>(this->_manager->getAsset(AssetBuiltinTexture::Alpha, true));
                     }
                     this->_textureNames.push_back(name);
                     this->_textures.push_back(asset);
@@ -467,6 +469,16 @@ namespace Boo
         this->_gfxMaterial->setFragmentShader(fragment->getPath());
     }
 
+    void MaterialAsset::setSkinMatrices(const std::vector<std::array<float, 16>> &matrices)
+    {
+        this->_gfxMaterial->setSkinMatrices(matrices);
+    }
+
+    void MaterialAsset::clearSkinData()
+    {
+        this->_gfxMaterial->clearSkinData();
+    }
+
     void MaterialAsset::setModelWorldMatrix(const std::array<float, 16> &modelMatrix)
     {
         this->_gfxMaterial->setModelWorldMatrix(modelMatrix);
@@ -517,16 +529,25 @@ namespace Boo
         {
             return;
         }
-        if (texture==nullptr) {
-            texture = dynamic_cast<TextureAsset*>(this->_manager->getAsset(AssetBuiltinTexture::Alpha,true));
-        }   
+        if (texture == nullptr)
+        {
+
+            if (this->_layer == ERendererLayer::UI)
+            {
+                texture = dynamic_cast<TextureAsset *>(this->_manager->getAsset(AssetBuiltinTexture::Alpha, true));
+            }
+            else if (this->_layer == ERendererLayer::Model)
+            {
+                texture = dynamic_cast<TextureAsset *>(this->_manager->getAsset(AssetBuiltinTexture::Default, true));
+            }
+        }
         for (size_t i = 0; i < this->_textureNames.size(); i++)
         {
             std::string &textureName = this->_textureNames[i];
             if (textureName == name)
             {
                 this->_textures[i] = texture;
-                this->_gfxMaterial->setTexture(i, texture==nullptr? nullptr: texture->getGfxTexture());
+                this->_gfxMaterial->setTexture(i, texture == nullptr ? nullptr : texture->getGfxTexture());
                 break;
             }
         }
@@ -712,6 +733,12 @@ namespace Boo
             block.data = nullptr;
         }
         this->_properties.clear();
+    }
+
+
+    MaterialAsset::~MaterialAsset()
+    {
+
     }
 
 } // namespace Boo

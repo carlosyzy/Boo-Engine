@@ -33,7 +33,7 @@ namespace BooGfx
             LOGE("[BooGfx:GfxPipeline]::create: descriptorSetLayout  is nullptr");
             return;
         }
-       
+
         this->_pass = pass;
         this->_vertexShader = vertexShader;
         this->_fragmentShader = fragmentShader;
@@ -109,7 +109,7 @@ namespace BooGfx
         // 初始化实例输入属性描述
         this->_vInputBindInstanceDescription = {};
         this->_vInputBindInstanceDescription.binding = 1;
-        this->_vInputBindInstanceDescription.stride = sizeof(float) * (16 + 4 + 4 + 4); // 16个float(模型变换矩阵) + 4个float（颜色）
+        this->_vInputBindInstanceDescription.stride = sizeof(float) * (16 + 4 + 4 + 4); // 16个float(模型变换矩阵) + 4个float（颜色）+4个float(图集原始rect)+4个float(图集纹理坐标)
         this->_vInputBindInstanceDescription.inputRate = VK_VERTEX_INPUT_RATE_INSTANCE;
 
         this->_vertexInputAttributes = {
@@ -190,6 +190,135 @@ namespace BooGfx
     }
     void GfxPipeline::_init3DVertexInputState()
     {
+        // 初始化顶点输入属性描述
+        this->_vInputBindDescription = {};
+        this->_vInputBindDescription.binding = 0;
+        this->_vInputBindDescription.stride = sizeof(float) * (3 + 3 + 2 + 2 + 2 + 4 + 4); // 3个float(顶点坐标) + 3个float(法线)+ 2个float(纹理坐标0) + 2个float(纹理坐标1) + 2个float(纹理坐标2) + 4个float(颜色) + 4个float(切线) + 16个float(世界矩阵) + 16个float(逆转矩阵)
+        this->_vInputBindDescription.inputRate = VK_VERTEX_INPUT_RATE_VERTEX;
+        // 初始化实例输入属性描述
+        this->_vInputBindInstanceDescription = {};
+        this->_vInputBindInstanceDescription.binding = 1;
+        this->_vInputBindInstanceDescription.stride = sizeof(float) * (16 + 16); // 16个float(模型变换矩阵) + 16个float(逆转矩阵)
+        this->_vInputBindInstanceDescription.inputRate = VK_VERTEX_INPUT_RATE_INSTANCE;
+
+        this->_vertexInputAttributes = {
+            {
+                // 顶点坐标
+                .location = 0,
+                .binding = 0,
+                .format = VK_FORMAT_R32G32B32_SFLOAT,
+                .offset = 0,
+            },
+            {
+                // 法线
+                .location = 1,
+                .binding = 0,
+                .format = VK_FORMAT_R32G32B32_SFLOAT,
+                .offset = sizeof(float) * 3,
+            },
+            {
+                // 顶点纹理0坐标
+                .location = 2,
+                .binding = 0,
+                .format = VK_FORMAT_R32G32_SFLOAT,
+                .offset = sizeof(float) * (3 + 3),
+            },
+            {
+                // 顶点纹理1坐标
+                .location = 3,
+                .binding = 0,
+                .format = VK_FORMAT_R32G32_SFLOAT,
+                .offset = sizeof(float) * (3 + 3 + 2),
+            },
+            {
+                // 顶点纹理2坐标
+                .location = 4,
+                .binding = 0,
+                .format = VK_FORMAT_R32G32_SFLOAT,
+                .offset = sizeof(float) * (3 + 3 + 2 + 2),
+            },
+            {
+                // 颜色
+                .location = 5,
+                .binding = 0,
+                .format = VK_FORMAT_R32G32B32A32_SFLOAT,
+                .offset = sizeof(float) * (3 + 3 + 2 + 2 + 2),
+            },
+            {
+                // 切线
+                .location = 6,
+                .binding = 0,
+                .format = VK_FORMAT_R32G32B32A32_SFLOAT,
+                .offset = sizeof(float) * (3 + 3 + 2 + 2 + 2 + 4),
+            },
+            //-----实例
+            // 矩阵第一行 (location 7)
+            {
+                .location = 7,
+                .binding = 1, // 从绑定1读取！
+                .format = VK_FORMAT_R32G32B32A32_SFLOAT,
+                .offset = sizeof(float) * 0,
+            },
+            // 矩阵第二行 (location 8)
+            {
+                .location = 8,
+                .binding = 1,
+                .format = VK_FORMAT_R32G32B32A32_SFLOAT,
+                .offset = sizeof(float) * 4,
+            },
+            // 矩阵第三行 (location 9)
+            {
+                .location = 9,
+                .binding = 1,
+                .format = VK_FORMAT_R32G32B32A32_SFLOAT,
+                .offset = sizeof(float) * 8,
+            },
+            // 矩阵第四行 (location 10)
+            {
+                .location = 10,
+                .binding = 1,
+                .format = VK_FORMAT_R32G32B32A32_SFLOAT,
+                .offset = sizeof(float) * 12,
+            },
+            // 逆矩阵第一行 (location 11)
+            {
+                .location = 11,
+                .binding = 1,
+                .format = VK_FORMAT_R32G32B32A32_SFLOAT,
+                .offset = sizeof(float) * 16,
+            },
+            // 逆矩阵第二行 (location 12)
+            {
+                .location = 12,
+                .binding = 1,
+                .format = VK_FORMAT_R32G32B32A32_SFLOAT,
+                .offset = sizeof(float) * 20,
+            },
+            // 逆矩阵第三行 (location 13)
+            {
+                .location = 13,
+                .binding = 1,
+                .format = VK_FORMAT_R32G32B32A32_SFLOAT,
+                .offset = sizeof(float) * 24,
+            },
+            // 逆矩阵第四行 (location 14)
+            {
+                .location = 14,
+                .binding = 1,
+                .format = VK_FORMAT_R32G32B32A32_SFLOAT,
+                .offset = sizeof(float) * 28,
+            },
+        };
+
+        this->_vertexInputBindings.push_back(this->_vInputBindDescription);
+        this->_vertexInputBindings.push_back(this->_vInputBindInstanceDescription);
+
+        this->_vertexInputInfo = {};
+        this->_vertexInputInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
+        this->_vertexInputInfo.vertexBindingDescriptionCount = (uint32_t)this->_vertexInputBindings.size();
+        this->_vertexInputInfo.pVertexBindingDescriptions = this->_vertexInputBindings.data();
+        this->_vertexInputInfo.vertexAttributeDescriptionCount = (uint32_t)this->_vertexInputAttributes.size();
+        this->_vertexInputInfo.pVertexAttributeDescriptions = this->_vertexInputAttributes.data();
     }
     void GfxPipeline::_initInputAssemblyState()
     {

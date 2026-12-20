@@ -26,6 +26,10 @@ namespace Boo
     {
         return this->_name;
     }
+    void Asset::setName(std::string name)
+    {
+        this->_name = name;
+    }
     const std::string &Asset::getPath()
     {
         return this->_path;

@@ -34,4 +34,4 @@
 
 ## 已停用组件
 
-- `ModelComponent`、`GroundGrid` 的注册宏已注释，不能按残留文件名推断可用；模型渲染链路的现状见 [Renderer 踩坑记录](../../renderer/resources/pitfalls.md)。
+- `ModelComponent` 是旧名称。显示 GLB 请挂载 [GLBModel](glb-model.md)。`GroundGrid` 仍停用。

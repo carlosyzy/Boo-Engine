@@ -221,6 +221,7 @@ namespace BooGfx
          */
         VkPhysicalDevice _physicalDevice;
         void _initPhysicalDevice();
+        void _initDeviceLimits();
         bool _isDeviceSuitable(VkPhysicalDevice device);
         bool _checkDeviceExtensionSupport(VkPhysicalDevice device);
         /**
@@ -310,26 +311,9 @@ namespace BooGfx
 
     private:
         void _initVersion();
-//         void _createInstance();
-//         std::vector<const char *> _getRequiredExtensions();
-// #if defined(BOO_PLATFORM_MACOS) || defined(BOO_PLATFORM_WINDOWS) || defined(BOO_PLATFORM_LINUX)
-//         void _createSurface(GLFWwindow *window);
-// #elif defined(BOO_PLATFORM_ANDROID)
-//         void _createSurface(ANativeWindow *nativeWindow);
-// #elif defined(BOO_PLATFORM_HARMONYOS)
-//         void _createSurface(OHNativeWindow *nativeWindow);
-// #endif
-
     public:
         GfxDevice();
         void init(PFN_vkGetInstanceProcAddr _vkGetInstanceProcAddr, VkInstance vkInstance);
-// #if defined(BOO_PLATFORM_MACOS) || defined(BOO_PLATFORM_WINDOWS) || defined(BOO_PLATFORM_LINUX)
-//         void createVulkanSurface(GLFWwindow *window, int width, int height);
-// #elif defined(BOO_PLATFORM_ANDROID)
-// 		void createVulkanSurface(ANativeWindow *nativeWindow, int width, int height);
-// #elif defined(BOO_PLATFORM_HARMONYOS)  
-//         void createVulkanSurface(OHNativeWindow *nativeWindow, int width, int height);
-// #endif
         void setSurface(VkSurfaceKHR surface,int width,int height);
         void destroySurface();
         void resize(int width, int height);
@@ -337,6 +321,7 @@ namespace BooGfx
         void resetSwapChain();
         void waitDeviceIdle();
         bool getSwapchainKHRReady();
+        bool getSurfaceViewReady();
         void frameFencesPrepare();
 
         VkResult frameAcquireNextImage(uint32_t *imageIndex);

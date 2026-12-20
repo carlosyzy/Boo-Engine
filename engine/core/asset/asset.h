@@ -18,12 +18,13 @@ namespace Boo
         Shader,
         Material,
         Scene,
-        GLTF,
         GLB,
+        Skeleton,
         Mesh,
         BMFont,
         Json,
         Atlas,
+        Animation,
     };
 }
 namespace Boo
@@ -70,6 +71,7 @@ namespace Boo
          */
         const std::string &getUuid();
         const std::string &getName();
+        void setName(std::string name);
         const std::string &getPath();
         void setIsPerpetual(bool &isPerpetual);
         const bool &getIsPerpetual();

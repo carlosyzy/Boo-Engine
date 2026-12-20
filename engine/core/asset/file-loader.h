@@ -1,5 +1,5 @@
 #pragma once
-#include "core/builtin/platform.h"
+#include "core/private/platform.h"
 #if defined(BOO_PLATFORM_MACOS) || defined(BOO_PLATFORM_WINDOWS) || defined(BOO_PLATFORM_LINUX)
 #include <filesystem>
 #include <fstream>

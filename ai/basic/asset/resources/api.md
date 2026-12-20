@@ -4,6 +4,8 @@
 
 MaterialAsset 的声明见 [material](../../graphics/resources/material.md)。
 
+[GLBAsset](glb-asset.md)
+
 ## asset-manager.h
 
 [engine/core/asset/asset-manager.h](../../../../engine/core/asset/asset-manager.h)

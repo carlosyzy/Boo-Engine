@@ -48,6 +48,7 @@ namespace Boo
                 LOGW("[Boo:MeshAsset]::Primitive mode %d not supported", primitive.mode);
                 continue;
             }
+            if (gfxMesh && !primitive._joints.empty()) gfxMesh->setSkinData(primitive._joints, primitive._weights);
             this->_gfxMeshes[primitive.index] = gfxMesh;
             // 复制网格原语
             FMeshPrimitive newPrimitive = primitive;

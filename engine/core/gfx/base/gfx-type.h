@@ -7,7 +7,7 @@
 #include <sstream>
 #include <vulkan/vulkan_core.h>
 
-#include "core/builtin/platform.h"
+#include "core/private/platform.h"
 #if defined(BOO_PLATFORM_MACOS) || defined(BOO_PLATFORM_WINDOWS)
 #include <GLFW/glfw3.h>
 #elif defined(BOO_PLATFORM_ANDROID)

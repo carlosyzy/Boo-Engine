@@ -10,7 +10,7 @@
 #include <thread>
 #include <future>
 #include <utility>
-#include "core/builtin/platform.h"
+#include "core/private/platform.h"
 #include "vulkan/vulkan_core.h"
 #if defined(BOO_PLATFORM_WINDOWS)
     #include <stdlib.h>

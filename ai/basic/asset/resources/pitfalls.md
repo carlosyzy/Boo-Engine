@@ -8,7 +8,7 @@
 ## 格式支持
 
 - vert/frag 虽识别扩展名，但创建函数返回 `nullptr`，应先离线编译为 SPIR-V，见 [GLSL to SPV](../../../tool/glsl-to-spv/SKILL.md)。
-- GLB 创建返回 `nullptr`；`GLBAsset` 类型声明仍存在，但不能加载出模型。
+- 加载器识别 `.glb` 和 `.GLB`，不处理独立的 `.gltf`。检查类型转换结果、根节点子树和网格列表，避免直接访问空列表的首项。
 - wav/ogg 当前未启用，不要按底层解码库能力推断加载器支持。
 
 ## 异步加载

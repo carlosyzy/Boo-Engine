@@ -57,12 +57,18 @@ namespace BooGfx
         void _clearCache();
     private:
         // 描述符集布局
-        VkDescriptorSetLayout _descriptorSetLayout;
-        void _initDescriptorSetLayout();
+        VkDescriptorSetLayout _descriptorSetLayoutUI;
+        VkDescriptorSetLayout _descriptorSetLayout3D;
+        void _initDescriptorSetLayoutUI();
+        void _initDescriptorSetLayout3D();
+
         // 描述符池
-        VkDescriptorPool _descriptorPool;
-        void _initDescriptorPool();
-        std::vector<GfxRendererDescriptorSet> _descriptorSets;
+        VkDescriptorPool _descriptorPoolUI;
+        VkDescriptorPool _descriptorPool3D;
+        void _initDescriptorPoolUI();
+        void _initDescriptorPool3D();
+        std::vector<GfxRendererDescriptorSet> _descriptorSetsUI;
+        std::vector<GfxRendererDescriptorSet> _descriptorSets3D;
     private:
         GfxTexture *_defaultTexture = nullptr;
         void _initDefaultTexture();
@@ -78,7 +84,8 @@ namespace BooGfx
         GfxRenderPass *getRenderPass(std::string renderPassId);
         GfxPipeline *getPipeline(const GfxRendererState &pipelineState, const std::string passName);
         GfxShader *getShader(const std::string &uuid);
-        VkDescriptorSet getDescriptorSet();
+        VkDescriptorSet getDescriptorSetUI();
+        VkDescriptorSet getDescriptorSet3D();
         GfxTexture *getDefaultTexture();
         void addRenderPass(std::string renderPassId, GfxRenderPass *renderPass);
 

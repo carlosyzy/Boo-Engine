@@ -2,10 +2,11 @@
 #include "boo.h"
 #include "log.h"
 // 引擎初始化模块
-#include "core/builtin/object-datas.h"
-#include "core/builtin/object-destory.h"
+#include "core/private/object-datas.h"
+#include "core/private/object-destory.h"
 #include "core/event/event.h"
 #include "core/input/input.h"
+#include "core/animation/animation-manager.h"
 #include "core/scheduler/scheduler-manager.h"
 // 平台模块
 #include "core/platforms/android/android.h"
@@ -45,6 +46,8 @@ Game::Game(std::string projectName)
     input = new Input();
     LOGI("[Boo:Game]::Initialize scheduler manager");
     schedulerManager = new SchedulerManager();
+    LOGI("[Boo:Game]::Initialize animation manager");
+    animationManager = new AnimationManager();
 }
 void Game::init(Windows *platform) {
 #if defined(BOO_PLATFORM_WINDOWS)
@@ -338,6 +341,9 @@ void Game::_systemUpdate(float &dt) {
     }
 }
 void Game::_lateUpdate(float &dt) {
+    if (animationManager != nullptr) {
+        animationManager->update(dt);
+    }
     if (this->_curScene) {
         this->_curScene->lateUpdate(dt);
     }

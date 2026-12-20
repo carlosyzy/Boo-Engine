@@ -1,7 +1,7 @@
 #pragma once
 #pragma once
 #include <vector>
-#include "core/builtin/platform.h"
+#include "core/private/platform.h"
 #if defined(BOO_PLATFORM_MACOS) || defined(BOO_PLATFORM_WINDOWS) || defined(BOO_PLATFORM_LINUX) || defined(BOO_PLATFORM_ANDROID)
 #include "libs/include/miniaudio/miniaudio.h"
 #elif defined(BOO_PLATFORM_HARMONYOS)

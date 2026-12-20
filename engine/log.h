@@ -2,7 +2,7 @@
 #include <iostream>
 #include <cstdio>
 #include <ctime>
-#include "core/builtin/platform.h"
+#include "core/private/platform.h"
 #ifndef LOG_TAG_NAME
 #define LOG_TAG_NAME "BooEngine"
 #endif

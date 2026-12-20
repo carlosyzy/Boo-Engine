@@ -10,6 +10,7 @@ namespace Boo
         void _initDefaultTexture();
         // ui-mesh
         void _initDefaultMeshUI();
+        void _initDefaultMesh3D();
         // ui材质-shader
         void _initDefaultUIShader();
         void _initDefaultUIMaterial();
@@ -22,8 +23,8 @@ namespace Boo
 
         void _initDefaultBmFont();
 
-        void _initDefaultShaderUnlit();
-        void _initDefaultMaterialUnlit();
+        void _initDefaultUnlitShader();
+        void _initDefaultUnlitMaterial();
 
     public:
         AssetBuiltin(AssetManager *manager);

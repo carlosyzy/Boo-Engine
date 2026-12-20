@@ -36,8 +36,10 @@ namespace Boo
 		std::string emissionTexture;
 		float emissionFactor[3];
 	};
-	// glb中的节点结构
-	struct FAssetModelNode
+	/**
+	 * @brief glb模型节点数据
+	 */
+	struct FGlbNode
 	{
 		/**
 		 * 节点名称
@@ -48,23 +50,40 @@ namespace Boo
 		 */
 		Mat4 local;
 		/**
+		 * 网格UUID列表
+		 * 空字符串表示没有网格
+		 */
+		int32_t meshIndex;
+		/**
+		 * 材质索引列表
+		 * 紺列表表示没有材质
+		 */
+		std::vector<int32_t> materialIndexs;
+		/**
 		 * 相对场景的路径
 		 */
 		std::string path;
 		/**
-		 * 网格UUID列表
-		 * 空字符串表示没有网格
+		 * 蒂索引
 		 */
-		std::string meshUuid;
+		int32_t skinIndex;
 		/**
-		 * 材质UUID列表
-		 * 空字符串表示没有材质
+		 * 父节点索引
 		 */
-		std::vector<uint32_t> materialIndexs;
+		int32_t parentIdx;
+	};
+	/**
+	 * @brief glb模型场景层级
+	 */
+	struct FGlbNodeTree
+	{
+		int32_t nodeIdx;
 		/**
 		 * 子节点
+		 * 子节点索引列表
+		 * 紺列表表示没有子节点
 		 */
-		std::vector<FAssetModelNode> children;
+		std::vector<FGlbNodeTree> children;
 	};
 }
 
@@ -73,6 +92,8 @@ namespace Boo
 	class MeshAsset;
 	class TextureAsset;
 	class MaterialAsset;
+	class SkeletonAsset;
+	class AnimationAsset;
 	class AssetManager;
 	class GLBAsset : public Asset
 	{
@@ -80,40 +101,64 @@ namespace Boo
 		/**
 		 * 根节点
 		 */
-		FAssetModelNode _root;
+
+		/**
+		 * 网格索引映射
+		 */
+		std::vector<MeshAsset *> _meshAssets;
+		void _parseMeshes(const tg3_model *model);
+		void _parsePrimitive(const tg3_model *model, const tg3_primitive *prim, FMeshPrimitive &primitiveData);
+		void _readAccessorAsFloats(const tg3_model *model, const tg3_accessor *acc, std::vector<float> &out);
+		void _readAccessorAsUint32(const tg3_model *model, const tg3_accessor *acc, std::vector<uint32_t> &out);
+		/**
+		 * 解析节点列表
+		 */
+		std::vector<FGlbNode> _nodes;
+		void _parseNodes(const tg3_model *model);
+		// 解析场景
+		FGlbNodeTree _sceneTree;
+		void _parseScenes(const tg3_model *model);
+		void _parseSceneNode(FGlbNodeTree &parent, const tg3_model *model, int32_t nodeIdx);
+
+		void _parseNodeTransformMatrix(const tg3_node *node, Mat4 &mat);
 		/**
 		 * 贴图索引映射
 		 * key: 贴图索引
 		 * value: 贴图UUID
 		 */
-		std::vector<TextureAsset *> _textureMap;
+		std::vector<TextureAsset *> _textureAssets;
 		void _parseTextures(const tg3_model *model);
 		/**
 		 * 材质索引映射
 		 */
-		std::vector<FAssetGlftMaterial *> _materialMap;
-		// void _parseMaterials(const tg3_model *model);
+		std::vector<FAssetGlftMaterial *> _materialAssets;
+		void _parseMaterials(const tg3_model *model);
 		/**
-		 * 网格索引映射
+		 * 解析蒙皮索引映射
 		 */
-		std::vector<MeshAsset *> _meshMap;
-		// void _parseMeshes(const tg3_model *model);
-		// void _parsePrimitive(const tg3_model *model, const tg3_primitive *prim, FMeshPrimitive &primitiveData);
-		// void readAccessorAsFloats(const tg3_model *model, const tg3_accessor *acc, std::vector<float> &out);
-		// void readAccessorAsUint32(const tg3_model *model, const tg3_accessor *acc, std::vector<uint32_t> &out);
-
-		// void _parseScenes(const tg3_model *model);
-		// void _parseNode(FAssetModelNode &parent, const tg3_model *model, int32_t nodeIdx);
-		// void _parseNodeTransformMatrix(const tg3_node *node, Mat4 &mat);
+		std::vector<SkeletonAsset *> _skeletonAssets;
+		std::vector<int32_t> _skeletonRoots;
+		void _parseSkins(const tg3_model *model);
+		/**
+		 * 解析动画索引映射
+		 */
+		std::vector<AnimationAsset *> _animationAssets;
+		void _parseAnimations(const tg3_model *model);
 
 	public:
 		GLBAsset(AssetManager *manager);
 		GLBAsset(AssetManager *manager, std::string path, std::string name);
-		// void create(const std::vector<uint8_t> &bytes);
-		// const FAssetModelNode &getRoot();
-		// const std::vector<MeshAsset *> &getMeshs();
-		// const std::vector<TextureAsset *> &getTextures();
-		// const std::vector<FAssetGlftMaterial *> &getMaterials();
+		void create(const std::vector<uint8_t> &bytes);
+		const std::vector<FGlbNode> &getNodes();
+		const FGlbNodeTree &getSceneTree();
+
+		const std::vector<MeshAsset *> &getMeshAssets();
+		const std::vector<TextureAsset *> &getTextureAssets();
+		const std::vector<FAssetGlftMaterial *> &getMaterialAssets();
+		const std::vector<SkeletonAsset *> &getSkeletonAssets();
+		const std::vector<int32_t> &getSkeletonRoots();
+		const std::vector<AnimationAsset *> &getAnimationAssets();
+
 		void destroy() override;
 		~GLBAsset();
 	};

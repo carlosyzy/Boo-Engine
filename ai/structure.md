@@ -36,18 +36,19 @@
 |-------|------|
 | [boo](basic/boo/SKILL.md) | 全局模块、Screen 屏幕适配、头文件引用规范 |
 | [game](basic/game/SKILL.md) | 启动配置、场景切换、SchedulerManager、主循环投递 |
+| [animation](basic/animation/SKILL.md) | 节点 TRS、GLB 骨骼动画、循环、时间与绑定 |
 | [scene](basic/scene/SKILL.md) | 节点、坐标、激活与销毁 |
 | [component](basic/component/SKILL.md) | 自定义组件、注册宏、层级、生命周期 |
-| [renderer](basic/renderer/SKILL.md) | 相机、精灵、图集、字体、遮罩、粒子、拖尾 |
-| [components](basic/components/SKILL.md) | `core/components` 下的内置组件：按钮、滑动条、输入拦截、虚拟列表、EditorCamera |
-| [asset](basic/asset/SKILL.md) | 分帧加载、JSON/SPIR-V/图集（GLB 停用） |
+| [renderer](basic/renderer/SKILL.md) | 相机、MeshRenderer 网格渲染、精灵、图集、字体、遮罩、粒子、拖尾 |
+| [components](basic/components/SKILL.md) | `core/components` 下的内置组件：按钮、滑动条、输入拦截、虚拟列表、EditorCamera、[GLBModel 模型显示](basic/components/resources/glb-model.md) |
+| [asset](basic/asset/SKILL.md) | 分帧加载、JSON/SPIR-V/图集、GLB 模型资源 |
 | [input](basic/input/SKILL.md) | 触摸、滚轮与输入拦截 |
 | [event](basic/event/SKILL.md) | 无参/整数/字符串事件 |
 | [audio](basic/audio/SKILL.md) | 音乐、音效、音量与清理 |
 | [util](basic/util/SKILL.md) | `core/util` 下的工具：LocalUtil、TimeUtil、JsonUtil、FileUtil、FmtUtil、UuidUtil、SdfUtil |
 | [graphics](basic/graphics/SKILL.md) | JSON 材质、纹理槽与属性；GLSL 着色器约定、内置 2D 着色器、push constant、离线编译 |
 
-底层源码定位：core/gfx 为 Vulkan 设备、资源、帧缓冲与渲染通道；core/math 为向量/矩阵/四元数；core/font 为字体解析和排版；core/platforms 为平台资源、窗口与 Surface。它们通过既有 Renderer/Asset/Scene skill 定位源码，不为每个内部类新建 skill。已停用的实现（Profiler、MeshRenderer、SkyComponent、ModelComponent、GroundGrid、SceneAsset）不能按残留文件名推断可用，详见各 skill 的踩坑记录。
+底层源码定位：core/gfx 为 Vulkan 设备、资源、帧缓冲与渲染通道；core/math 为向量/矩阵/四元数；core/font 为字体解析和排版；core/platforms 为平台资源、窗口与 Surface。它们通过既有 Renderer/Asset/Scene skill 定位源码，不为每个内部类新建 skill。已停用的实现（Profiler、SkyComponent、ModelComponent、GroundGrid、SceneAsset）不能按残留文件名推断可用，详见各 skill 的踩坑记录。
 
 ## 命名与目录约定
 

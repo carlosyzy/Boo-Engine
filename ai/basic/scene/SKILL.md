@@ -30,3 +30,5 @@ Scene 提供 `getRoot2D` / `getRoot3D`。先 `openScene`，再从根节点添加
 - [node-type.h](../../../engine/core/scene/node-type.h)
 - [踩坑记录](resources/pitfalls.md)：继承禁令、尺寸与坐标系的易错点。
 - [场景头文件模板](templates/scene.h)
+
+3D 内容挂在 getRoot3D() 下，配置 Perspective Camera 并加入 ENodeGroup::Node3D；UI 仍可用独立正交相机叠加。

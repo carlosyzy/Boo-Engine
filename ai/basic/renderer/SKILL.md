@@ -1,6 +1,6 @@
 ---
 name: renderer
-description: 配置相机，使用 UI 精灵、图集帧、位图文字、遮罩、粒子与拖尾渲染组件。
+description: 配置相机和 MeshRenderer 3D 网格渲染，使用 UI 精灵、图集帧、位图文字、遮罩、粒子与拖尾渲染组件。
 ---
 
 # Renderer
@@ -13,6 +13,7 @@ description: 配置相机，使用 UI 精灵、图集帧、位图文字、遮罩
 
 | 组件 | 用途 | 头文件 |
 |---|---|---|
+| [MeshRenderer](resources/mesh-renderer.md) | 绘制单个网格及其子网格，完整模型用 [GLBModel](../components/resources/glb-model.md) | `core/renderer/3d/mesh-renderer.h` |
 | `UISprite` | 显示单张纹理或图集帧 | `core/renderer/ui/ui-sprite.h` |
 | `UIBMFontText` | 显示位图文字 | `core/renderer/ui/ui-bmfont-text.h` |
 | `UIMask` | 裁剪子节点内容 | `core/renderer/ui/ui-mask.h` |
@@ -42,3 +43,5 @@ description: 配置相机，使用 UI 精灵、图集帧、位图文字、遮罩
 - [踩坑记录](resources/pitfalls.md)：相机、材质顺序与当前能力边界。
 - [拖尾](resources/trail.md)：UITrail 的采样与播放规则。
 - [材质](../graphics/SKILL.md)：自定义 `.mtl` 与着色器。
+
+3D 使用 MeshRenderer 和 [SkinnedMeshRenderer](resources/skinned-mesh-renderer.md)，节点姿态播放见 [Animation](../animation/SKILL.md)。

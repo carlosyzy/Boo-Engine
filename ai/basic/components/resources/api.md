@@ -2,9 +2,13 @@
 
 以下声明摘自 `engine/core/components` 下的源码；完整类型定义以所链接头文件为准。
 
+## 3D 模型
+
+[GLBModel 接口与完整示例](glb-model.md)
+
 ## 已停用
 
-`3d/model-component.h` 与 `tool/ground-grid.h` 的内容和注册宏均已注释，没有可用的公开接口，见 [踩坑记录](pitfalls.md)。
+`tool/ground-grid.h` 的内容和注册宏均已注释，没有可用的公开接口，见 [踩坑记录](pitfalls.md)。
 
 ## ui-button.h
 

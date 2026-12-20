@@ -81,6 +81,14 @@ namespace Boo
          * @brief 顶点索引
          */
         std::vector<uint32_t> _indices;
+        /**
+         * @brief 顶点骨骼索引
+         */
+        std::vector<uint32_t> _joints;
+        /**
+         * @brief 顶点权重
+         */
+        std::vector<float> _weights;
     };
     
 }

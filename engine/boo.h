@@ -7,6 +7,7 @@
 #include "core/audio/audio-manager.h"
 #include "core/profiler/profiler.h"
 #include "core/scheduler/scheduler-manager.h"
+#include "core/animation/animation-manager.h"
 namespace Boo
 {
 	class Game;
@@ -17,6 +18,7 @@ namespace Boo
 	class AssetManager;
 	class AudioManager;
 	class SchedulerManager;
+	class AnimationManager;
 	/**
 	 * @brief 引擎版本
 	 */
@@ -53,5 +55,9 @@ namespace Boo
 	 * @brief 调度器系统
 	 */
 	extern SchedulerManager *schedulerManager;
+	/**
+	 * @brief 动画系统
+	 */
+	extern AnimationManager *animationManager;
 
 }

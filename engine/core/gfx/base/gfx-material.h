@@ -45,6 +45,13 @@ namespace BooGfx
         std::unordered_map<std::string, GfxMaterialDataBlock> _instanceBlocks;
         std::vector<char> _instanceData;
         std::array<float, 16> _instanceWorldMatrixData;
+        /**
+         * 存储SSBO数据的缓冲区
+         * 暂时不用,后续主要存储每个实例单独的数据
+         */
+        std::vector<char> _storageData;
+        // Empty by default: bind a zero header and bypass skinning.
+        std::vector<std::array<float,16>> _skinMatrices{};
 
         /**
          * @brief 自定义属性
@@ -96,6 +103,10 @@ namespace BooGfx
         void setDstAlphaBlendFactor(GfxRendererStateColorBlendFactor dstAlphaBlendFactor);
         void setAlphaBlendOp(GfxRendererStateColorBlendOp alphaBlendOp);
 
+        void setSkinMatrices(const std::vector<std::array<float,16>>& matrices);
+        const std::vector<std::array<float,16>>& getSkinMatrices() const;
+        void clearSkinData();
+        size_t getSkinDataSizeBytes() const;
         void setModelWorldMatrix(const std::array<float, 16> &modelWorldMatrix);
         void setModelWorldMatrixIT(const std::array<float, 16> &modelWorldMatrixIT);
         void setTexture(const int index, GfxTexture *texture);

@@ -2,6 +2,8 @@
 
 以下声明摘自当前源码；完整类型定义及继承方法以所链接头文件为准。
 
+[MeshRenderer](mesh-renderer.md)
+
 ## camera.h
 
 [engine/core/renderer/camera.h](../../../../engine/core/renderer/camera.h)

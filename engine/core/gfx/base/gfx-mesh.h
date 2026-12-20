@@ -31,6 +31,8 @@ namespace BooGfx
         GfxMeshType _meshType;
         std::vector<float> _vertices;
         std::vector<uint32_t> _indices;
+        std::vector<uint32_t> _jointIndices;
+        std::vector<float> _jointWeights;
         /**
          * @brief 顶点哈希值
          */
@@ -76,6 +78,10 @@ namespace BooGfx
          */
         void update(const std::vector<float> &vertices, const std::vector<uint32_t> &indices);
 
+        void setSkinData(const std::vector<uint32_t>& joints, const std::vector<float>& weights);
+        const std::vector<uint32_t>& getJointIndices() const;
+        const std::vector<float>& getJointWeights() const;
+        size_t getVertexCount() const;
         VkBuffer getVertexBuffer();
         VkBuffer getIndexBuffer();
         const std::string &getUuid();

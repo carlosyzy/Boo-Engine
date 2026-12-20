@@ -2,7 +2,7 @@
 #include "log.h"
 #include "boo.h"
 #include "core/component/component.h"
-#include "core/builtin/object-datas.h"
+#include "core/private/object-datas.h"
 
 namespace Boo
 {

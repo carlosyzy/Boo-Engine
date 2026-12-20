@@ -38,4 +38,8 @@ namespace Boo
 	 * @brief 调度器系统
 	 */
 	SchedulerManager *schedulerManager = nullptr;
+	/**
+	 * @brief 动画系统
+	 */
+	AnimationManager *animationManager = nullptr;
 }

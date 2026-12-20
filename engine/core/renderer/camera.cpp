@@ -184,7 +184,7 @@ namespace Boo
 		{
 			float fovRad = this->_fov * 3.14159f / 180.0f;
 			float aspectRatio = (float)this->_width / (float)this->_height;
-			Mat4::perspective(this->_matProj, fovRad, aspectRatio, this->_nearClip, this->_farClip, 1.0f, 0);
+			Mat4::perspective(this->_matProj, fovRad, aspectRatio, this->_nearClip, this->_farClip, -1.0f, 0);
 		}
 	}
 	void Camera::OnDisable()

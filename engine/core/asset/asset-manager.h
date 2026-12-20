@@ -33,6 +33,12 @@ namespace Boo::AssetBuiltinMaterial {
 } // namespace Boo::AssetBuiltinMaterial
 namespace Boo::AssetBuiltinMesh {
 	const std::string UI = "builtin::ui.mesh";
+	const std::string Cube = "builtin::cube.mesh";
+	const std::string Sphere = "builtin::sphere.mesh";
+	const std::string Cylinder = "builtin::cylinder.mesh";
+	const std::string Capsule = "builtin::capsule.mesh";
+	const std::string Plane = "builtin::plane.mesh";
+	const std::string Bone = "builtin::bone.mesh";
 }
 namespace Boo::AssetBuiltinFont {
 	const std::string Font = "builtin::bmfont.fnt";

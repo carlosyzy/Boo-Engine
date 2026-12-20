@@ -2,7 +2,7 @@
 #include "boo.h"
 #include "log.h"
 #include "core/game.h"
-#include "core/builtin/platform.h"
+#include "core/private/platform.h"
 #include "core/platforms/macos/macos.h"
 #include "core/platforms/windows/windows.h"
 #include "core/platforms/linux/linux.h"

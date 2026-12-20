@@ -530,6 +530,11 @@ namespace BooGfx
         {
             return false;
         }
+        // Pose contents are per instance; only the layout/length affects batching.
+        if (getSkinDataSizeBytes() != material->getSkinDataSizeBytes())
+        {
+            return false;
+        }
         if (this == material)
         {
             return true;
@@ -596,4 +601,25 @@ namespace BooGfx
     GfxMaterial::~GfxMaterial()
     {
     }
+
+    void GfxMaterial::setSkinMatrices(const std::vector<std::array<float,16>>& matrices)
+    {
+        _skinMatrices = matrices;
+    }
+
+    const std::vector<std::array<float,16>>& GfxMaterial::getSkinMatrices() const
+    {
+        return _skinMatrices;
+    }
+
+    void GfxMaterial::clearSkinData()
+    {
+        _skinMatrices.clear();
+    }
+
+    size_t GfxMaterial::getSkinDataSizeBytes() const
+    {
+        return _skinMatrices.size() * sizeof(std::array<float, 16>);
+    }
+
 }

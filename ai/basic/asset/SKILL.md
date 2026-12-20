@@ -1,6 +1,6 @@
 ---
 name: asset
-description: 加载纹理、图集、JSON、位图字体、音频、着色器和材质资源，并管理同步与分帧异步回调。
+description: 加载 GLB 模型、纹理、图集、JSON、位图字体、音频、着色器和材质资源，并管理同步与分帧异步回调。
 ---
 
 # Asset
@@ -40,9 +40,9 @@ UI 精灵优先使用 `UISprite::setTextureAsync` / `setAtlasFrameAsync`，由�
 | spv | `ShaderAsset` | 可用 | 离线编译产物 |
 | mtl | `MaterialAsset` | 可用 | 声明见 [Material](../graphics/SKILL.md) |
 | vert / frag | — | 不可用 | 识别扩展名但创建返回空，先编译为 `.spv` |
-| glb | `GLBAsset` | 不可用 | 创建返回空 |
+| glb | `GLBAsset` | 可用 | [读取节点、网格、纹理和材质](resources/glb-asset.md) |
 
-`MeshAsset` 不按扩展名加载，由引擎内置网格使用。
+`MeshAsset` 不按扩展名加载，可从 GLB 取得，也可由引擎创建。显示整个模型见 [GLBModel](../components/resources/glb-model.md)。
 
 ## 内置资源
 
@@ -76,3 +76,5 @@ UI 精灵优先使用 `UISprite::setTextureAsync` / `setAtlasFrameAsync`，由�
 - [glb-asset.h](../../../engine/core/asset/glb-asset.h)
 - [mesh-asset.h](../../../engine/core/asset/mesh-asset.h)
 - [踩坑记录](resources/pitfalls.md)：路径、异步批次与未实现的接口。
+
+GLBAsset 还提供 getSkeletonAssets()、getAnimationAssets()，分别保存骨架与动画片段；播放见 [Animation](../animation/SKILL.md)。

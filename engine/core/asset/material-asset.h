@@ -110,6 +110,9 @@ namespace Boo
          * @brief 更新模型矩阵
          * @param modelMatrix 模型矩阵
          */
+        // Runtime instance data; empty matrices disable skinning.
+        void setSkinMatrices(const std::vector<std::array<float, 16>> &matrices);
+        void clearSkinData();
         void setModelWorldMatrix(const std::array<float, 16> &modelMatrix);
         /**
          * @brief 更新模型世界矩阵的逆转置矩阵
@@ -148,7 +151,7 @@ namespace Boo
          * 参数 宏定义
          */
         virtual void destroy() override;
-        ~MaterialAsset() {}
+        ~MaterialAsset();
     };
 
 } // namespace Boo
