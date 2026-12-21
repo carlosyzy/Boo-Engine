@@ -10,155 +10,133 @@
 
 namespace Boo
 {
-    MeshRenderer::MeshRenderer(std::string name, Node *node, std::string uuid) : Component(name, node, uuid),
+    MeshRenderer::MeshRenderer(std::string name, Node *node, std::string uuid) : Renderer(name, node, uuid),
                                                                                  _meshAsset(nullptr),
                                                                                  _materials({})
     {
         this->_layer = EComponentLayer::Layer3D;
         this->_node3D = dynamic_cast<Node3D *>(node);
         this->_meshAsset = nullptr;
+
+        this->_createDefaultMaterial();
+    }
+    void MeshRenderer::_createDefaultMaterial()
+    {
         this->_materials.clear();
+        MaterialAsset *mtl = dynamic_cast<MaterialAsset *>(assetManager->getAsset(AssetBuiltinMaterial::Unlit));
+        MaterialAsset *defaultMtl = assetManager->cloneMaterial(mtl);
+        defaultMtl->setTexture(nullptr);
+        this->_materials.push_back(defaultMtl);
     }
 
     void MeshRenderer::OnAwake()
     {
-        Component::OnAwake();
-    }
-    void MeshRenderer::setProperty(json &data)
-    {
-        Component::setProperty(data);
-        // set mesh asset
-        if (data.contains("mesh") && data["mesh"].is_string())
-        {
-            this->setMesh(data["mesh"].get<std::string>());
-        }
-        // set material asset
-        if (data.contains("material") && data["material"].is_array())
-        {
-            for (int i = 0; i < data["material"].size(); i++)
-            {
-                this->setMaterial(i, data["material"][i].get<std::string>());
-            }
-        }
+        Renderer::OnAwake();
     }
 
     void MeshRenderer::OnEnable()
     {
-        Component::OnEnable();
+        Renderer::OnEnable();
     }
-    void MeshRenderer::setMesh(std::string meshUuid)
+    void MeshRenderer::setMesh(std::string path)
     {
-        Asset *asset = assetManager->getAsset(meshUuid);
-        MeshAsset *meshAsset = dynamic_cast<MeshAsset *>(asset);
-        if (meshAsset == nullptr)
-        {
-            LOGW("MeshRenderer::setMesh: meshAsset is nullptr");
-            return;
-        }
-        this->setMesh(meshAsset);
+        Asset *asset = assetManager->getAsset(path);
+        this->setMesh(dynamic_cast<MeshAsset *>(asset));
     }
     void MeshRenderer::setMesh(MeshAsset *meshAsset)
     {
         if (meshAsset == nullptr)
         {
-            LOGW("MeshRenderer::setMeshAsset: meshAsset is nullptr");
+            LOGW("[Boo:MeshRenderer]::Cannot set mesh: mesh asset is null");
             return;
         }
         this->_meshAsset = meshAsset;
-        this->_clearMaterials();
-        this->_resetMaterials();
-    }
-    void MeshRenderer::setMaterial(std::string materialName)
-    {
-        Asset *asset = assetManager->getAsset(materialName, true);
-        MaterialAsset *materialAsset = dynamic_cast<MaterialAsset *>(asset);
-        if (materialAsset == nullptr)
+        size_t subMeshCount = this->_meshAsset->getSubMeshCount();
+        if (subMeshCount > this->_materials.size())
         {
-            LOGW("MeshRenderer::setMaterialAsset: materialAsset is nullptr");
-            return;
+            MaterialAsset *mtl = dynamic_cast<MaterialAsset *>(assetManager->getAsset(AssetBuiltinMaterial::Unlit));
+            MaterialAsset *defaultMtl = assetManager->cloneMaterial(mtl);
+            this->_materials.resize(subMeshCount, defaultMtl);
         }
-        this->setMaterial(0, materialAsset);
+    }
+    void MeshRenderer::setMaterial(std::string path)
+    {
+        Asset *asset = assetManager->getAsset(path, true);
+        this->setMaterial(0, dynamic_cast<MaterialAsset *>(asset));
     }
     void MeshRenderer::setMaterial(MaterialAsset *materialAsset)
     {
         this->setMaterial(0, materialAsset);
     }
-    void MeshRenderer::setMaterial(int index, std::string materialName)
+    void MeshRenderer::setMaterial(int index, std::string path)
     {
-        Asset *asset = assetManager->getAsset(materialName, true);
-        MaterialAsset *materialAsset = dynamic_cast<MaterialAsset *>(asset);
-        if (materialAsset == nullptr)
-        {
-            LOGW("MeshRenderer::setMaterialAsset: materialAsset is nullptr");
-            return;
-        }
-        this->setMaterial(index, materialAsset);
+        Asset *asset = assetManager->getAsset(path, true);
+        this->setMaterial(index, dynamic_cast<MaterialAsset *>(asset));
     }
     void MeshRenderer::setMaterial(int index, MaterialAsset *materialAsset)
     {
         if (this->_meshAsset == nullptr)
         {
-            LOGW("MeshRenderer::setMaterialAsset: meshAsset is nullptr");
+            LOGW("[Boo:MeshRenderer]::Cannot set material: mesh asset is null");
             return;
         }
         if (index < 0 || index >= this->_materials.size())
         {
-            LOGW("MeshRenderer::setMaterialAsset: index out of range");
+            LOGW("[Boo:MeshRenderer]::Material index out of range");
             return;
         }
-        std::cout << "MeshRenderer::setMaterialAsset: materialAsset created" << std::endl;
-        this->_materials[index]->create(materialAsset);
+        MaterialAsset *material = this->_materials[index];
+        if (material == nullptr)
+        {
+            MaterialAsset *mtl = dynamic_cast<MaterialAsset *>(assetManager->getAsset(AssetBuiltinMaterial::Unlit));
+            MaterialAsset *defaultMtl = assetManager->cloneMaterial(mtl);
+            defaultMtl->setTexture(nullptr);
+            this->_materials[index] = defaultMtl;
+        }
+        if (materialAsset == nullptr)
+        {
+            return;
+        }
+        material->sync(materialAsset);
     }
     void MeshRenderer::setTexture(std::string path)
     {
         Asset *asset = assetManager->getAsset(path, true);
-        TextureAsset *texture = dynamic_cast<TextureAsset *>(asset);
-        if (texture == nullptr)
-        {
-            LOGW("MeshRenderer::setTextureAsset: texture is nullptr");
-            return;
-        }
-        this->setTexture(texture);
+        this->setTexture(dynamic_cast<TextureAsset *>(asset));
     }
     void MeshRenderer::setTexture(TextureAsset *texture)
     {
         if (texture == nullptr)
         {
-            LOGW("MeshRenderer::setTextureAsset: texture is nullptr");
+            LOGW("[Boo:MeshRenderer]::Cannot set texture: texture asset is null");
             return;
         }
         this->_materials[0]->setTexture(texture);
     }
-
     std::vector<MaterialAsset *> MeshRenderer::getMaterials()
     {
         return this->_materials;
     }
     MaterialAsset *MeshRenderer::getMaterial()
     {
-        if (this->_materials.empty())
-        {
-            LOGW("MeshRenderer::getMaterial: materials is empty");
-            return nullptr;
-        }
-        return this->_materials[0];
+        return this->getMaterial(0);
     }
     MaterialAsset *MeshRenderer::getMaterial(int index)
     {
         if (index < 0 || index >= this->_materials.size())
         {
-            LOGW("MeshRenderer::getMaterial: index out of range");
+            LOGW("[Boo:MeshRenderer]::Material index out of range");
             return nullptr;
         }
         return this->_materials[index];
     }
     void MeshRenderer::Update(float deltaTime)
     {
-        Component::Update(deltaTime);
+        Renderer::Update(deltaTime);
     }
     void MeshRenderer::LateUpdate(float deltaTime)
     {
-        Component::LateUpdate(deltaTime);
+        Renderer::LateUpdate(deltaTime);
     }
     /**
      * @brief 组件渲染函数
@@ -166,18 +144,14 @@ namespace Boo
      */
     void MeshRenderer::Render(Camera *camera)
     {
-        if (camera == nullptr)
-        {
-            return;
-        }
         if (this->_meshAsset == nullptr)
         {
-            LOGW("MeshRenderer::Render: meshAsset is nullptr");
+            LOGW("[Boo:MeshRenderer]::Cannot render: mesh asset is null");
             return;
         }
         if (this->_materials.empty())
         {
-            LOGW("MeshRenderer::Render: materials is empty");
+            LOGW("[Boo:MeshRenderer]::Cannot render: materials list is empty");
             return;
         }
 
@@ -186,12 +160,7 @@ namespace Boo
         size_t subMeshCount = this->_meshAsset->getSubMeshCount();
         for (size_t i = 0; i < subMeshCount; i++)
         {
-            GfxMesh *gfxMesh = this->_meshAsset->getGfxMesh(i);
-            if (gfxMesh == nullptr)
-            {
-                continue;
-            }
-            if (i >= this->_materials.size())
+            if (i >= this->_materials.size() || i >= subMeshCount)
             {
                 continue;
             }
@@ -199,62 +168,46 @@ namespace Boo
             {
                 continue;
             }
+            BooGfx::GfxMesh *gfxMesh = this->_meshAsset->getGfxMesh(i);
+            BooGfx::GfxMaterial *gfxMaterial = this->_materials[i]->getGfxMaterial();
+
+            if (gfxMesh == nullptr || gfxMaterial == nullptr)
+            {
+                continue;
+            }
+            // std::cout << "Render subMesh "<< this->_node->getName() << " " << i << std::endl;
             this->_materials[i]->setModelWorldMatrix(matrix.data());
             this->_materials[i]->setModelWorldMatrixIT(worldIT.data());
-            GfxMaterial *gfxMaterial = this->_materials[i]->getGfxMaterial();
-            GfxManager::getInstance()->submitRenderObject(camera->getUuid(), gfxMaterial, gfxMesh);
+            BooGfx::GfxManager::getInstance()->submitRendererCameraObject(camera->getRendererCamera(), gfxMaterial, gfxMesh);
         }
         // 增加渲染物体数量
-        profiler->addObjectCount(1);
-    }
-    void MeshRenderer::_resetMaterials()
-    {
-        if (this->_meshAsset == nullptr)
-        {
-            LOGW("MeshRenderer::_resetMaterials: meshAsset is nullptr");
-            return;
-        }
-        MaterialAsset *defaultMaterial = dynamic_cast<MaterialAsset *>(assetManager->getAsset(AssetBuiltinMaterial::Unlit));
-        if (defaultMaterial == nullptr)
-        {
-            LOGW("MeshRenderer::_resetMaterials: default materialAsset is nullptr");
-            return;
-        }
-        for (size_t i = 0; i < this->_meshAsset->getSubMeshCount(); i++)
-        {
-            MaterialAsset *material = new MaterialAsset();
-            material->create(defaultMaterial);
-            this->_materials.push_back(material);
-        }
+        // profiler->addObjectCount(1);
     }
     void MeshRenderer::_clearMaterials()
     {
-        for (size_t i = 0; i < this->_materials.size(); i++)
+        for (int i = 0; i < this->_materials.size(); i++)
         {
-            this->_materials[i]->destroy();
-            delete this->_materials[i];
-            this->_materials[i] = nullptr;
+            if (this->_materials[i] != nullptr)
+            {
+                this->_materials[i]->destroy();
+                delete this->_materials[i];
+                this->_materials[i] = nullptr;
+            }
         }
         this->_materials.clear();
     }
 
     void MeshRenderer::OnDisable()
     {
-        Component::OnDisable();
+        Renderer::OnDisable();
     }
-    void MeshRenderer::destroy()
+    void MeshRenderer::OnDestroy()
     {
-        Component::destroy();
+        Renderer::OnDestroy();
     }
     MeshRenderer::~MeshRenderer()
     {
-        for (auto mtl : this->_materials)
-        {
-            mtl->destroy();
-            delete mtl;
-            mtl = nullptr;
-        }
-        this->_materials.clear();
+        this->_clearMaterials();
         this->_node3D = nullptr;
         this->_meshAsset = nullptr;
     }

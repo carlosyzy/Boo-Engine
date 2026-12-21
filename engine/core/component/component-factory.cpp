@@ -1,3 +1,4 @@
+#include "log.h"
 #include "component-factory.h"
 namespace Boo
 {
@@ -15,7 +16,7 @@ namespace Boo
     {
         if (name.empty())
         {
-            std::cerr << "❌ Component type name cannot be empty" << std::endl;
+            LOGE("[Boo:ComponentFactory]::Component type name cannot be empty");
             return false;
         }
 
@@ -27,12 +28,6 @@ namespace Boo
 
         this->_creators[name] = creator;
         this->_descriptions[name] = description;
-        std::cout << "OK: register component " << name;
-        if (!description.empty())
-        {
-            std::cout << " - " << description;
-        }
-        std::cout << std::endl;
         return true;
     }
     /**
@@ -49,7 +44,7 @@ namespace Boo
             Component *component = it->second(name, node, uuid);
             return component;
         }
-        std::cerr << "Error: component type '" << name << "' is not registered" << std::endl;
+        LOGE("[Boo:ComponentFactory]::Component type is not registered: %s", name.c_str());
         return nullptr;
     }
     bool ComponentFactory::isComponentRegistered(const std::string &typeName) const

@@ -1,5 +1,6 @@
 
 #pragma once
+#include <cstdint>
 
 namespace Boo
 {
@@ -20,12 +21,13 @@ namespace Boo
         Vec3();
         Vec3(float x, float y, float z);
         void set(float x, float y, float z);
-        void set(Vec3 &v);
+        
         void setX(float x);
         void setY(float y);
         void setZ(float z);
         void min(Vec3 &v);
         void max(Vec3 &v);
+        void set(Vec3 &v);
         float getX() const;
         float getY() const;
         float getZ() const;
@@ -40,8 +42,8 @@ namespace Boo
         ~Vec3();
 
     public:
-        static void add(Vec3 &a, Vec3 &b, Vec3 &out);
-        static void subtract(const Vec3 &a, const Vec3 &b, Vec3 &out);
+        static Vec3 add(Vec3 &a, Vec3 &b);
+        static Vec3 subtract(const Vec3 &a, const Vec3 &b);
         static float distance(const Vec3 &a, const Vec3 &b);
         static float dot(const Vec3 &a, const Vec3 &b);
         /**
@@ -51,15 +53,15 @@ namespace Boo
         /**
          * 计算两个向量的叉乘
          */
-        static void cross(const Vec3 &a, const Vec3 &b, Vec3 &out);
+        static Vec3 cross(const Vec3 &a, const Vec3 &b);
         /**
          * 转换四元数
          */
-        static void transformQuat(Vec3 &v, Quat &q, Vec3 &out);
+        static Vec3 transformQuat(const Vec3 &v, const Quat &q);
         /**
          * 归一化
          */
-        static void normalize(const Vec3 &v, Vec3 &out);
+        static Vec3 normalize(const Vec3 &v);
     };
 
 } // namespace Boo

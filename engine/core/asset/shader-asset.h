@@ -1,27 +1,42 @@
 #pragma once
-#include "asset.h"
 #include <string>
 #include <iostream>
 #include <fstream>
+#include <filesystem>
 #include <map>
 #include <vector>
-class GfxShader;
+#include "core/asset/asset.h"
+namespace BooGfx
+{
+    class GfxShader;
+}
 namespace Boo
 {
-	const std::string ShaderVertexAsset = "Vert";
-	const std::string ShaderFragmentAsset = "Frag";
-
+	/**
+     * @brief 着色器类型
+     */
+    enum class EShaderType:int
+    {
+        /**
+         * @brief 顶点着色器
+         */
+        Vertex = 0,
+        /**
+         * @brief 片段着色器
+         */
+        Fragment = 1,
+    };
+	class AssetManager;
 	class ShaderAsset : public Asset
 	{
 	private:
 		std::string _glslData = "";
-		GfxShader *gfxShader = nullptr;
+		BooGfx::GfxShader *_gfxShader = nullptr;
 	protected:
 	public:
-		ShaderAsset();
-		ShaderAsset(std::string uuid);
-		ShaderAsset(std::string uuid, std::string path, std::string name);
-		void create(const std::string &type, const std::string &glslData, const std::map<std::string, int> &macros);
+		ShaderAsset(AssetManager *manager);
+		ShaderAsset(AssetManager *manager, std::string path, std::string name);
+		void create(const EShaderType type, const std::string &glslData, const std::map<std::string, int> &macros);
 		void create(const std::vector<uint32_t> &data);
 		void destroy() override;
 		~ShaderAsset() {}

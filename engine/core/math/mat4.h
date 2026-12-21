@@ -1,5 +1,6 @@
 #pragma once
 #include <array>
+#include <cstdint>
 #include "vec3.h"
 #include "quat.h"
 
@@ -91,7 +92,7 @@ namespace Boo
          * @param mat
          * @param out
          */
-        static void multiplyVec3(const Mat4 &mat, Vec3 &in, Vec3 &out);
+        static void multiplyVec3(const Mat4 &mat, const Vec3 &in, Vec3 &out);
         /**
          * @brief 计算矩阵的乘积
          *
@@ -139,8 +140,31 @@ namespace Boo
          * @param outScale 输出的缩放 (可为nullptr)
          */
         static void toSRT(const Mat4 &mat, Vec3 *outPos, Quat *outQuat, Vec3 *outScale);
-
+        /**
+         * @brief 构建正交投影矩阵
+         *
+         * @param out 输出矩阵
+         * @param left 左边界
+         * @param right 右边界
+         * @param bottom 下边界
+         * @param top 上边界
+         * @param near 近裁剪平面
+         * @param far 远裁剪平面
+         * @param projectionSignY 投影符号 (1.0f 或 -1.0f)
+         * @param orientation 朝向 (0 或 1)
+         */
         static void ortho(Mat4 &out, float left, float right, float bottom, float top, float near, float far, float projectionSignY, int orientation); // float minClipZ,
+        /**
+         * @brief 构建透视投影矩阵
+         *
+         * @param out 输出矩阵
+         * @param fov 视野角度 (弧度)
+         * @param aspect 视野比
+         * @param near 近裁剪平面
+         * @param far 远裁剪平面
+         * @param projectionSignY 投影符号 (1.0f 或 -1.0f)
+         * @param orientation 朝向 (0 或 1)
+         */
         static void perspective(Mat4 &out, float fov, float aspect, float near, float far, float projectionSignY, int orientation);                    // bool isFOVY, float minClipZ,
         /**
          * @en Rotates the transform by the given angle and save the results into the out matrix, the rotate is applied before

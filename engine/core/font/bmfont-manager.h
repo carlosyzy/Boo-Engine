@@ -2,6 +2,7 @@
 #include <string>
 #include <vector>
 #include <map>
+#include <cmath>
 #include <cstdint>
 #include <codecvt>
 #include <locale>
@@ -12,6 +13,7 @@
 #include <ft2build.h>
 #include FT_FREETYPE_H
 #include "core/math/vec2.h"
+#include "core/math/mat4.h"
 
 #define FREETYPE_DEBUG_OUT 0
 
@@ -21,28 +23,25 @@ namespace Boo
     class BMFontAsset;
     class UIBMFontText;
 
-    struct BMFontProperty
+    struct BMFontCharacter
     {
-        int fontSize = 0;
-        int lineHeight = 0;
-        float allWidth = 0.0f;
-        float allHeight = 0.0f;
-        float scale = 0.0f;
-        float unitX = 0.0f;
-        float unitY = 0.0f;
-        std::vector<std::wstring> lines;
-        std::vector<float> positions;
-        std::vector<float> uvs;
-        std::vector<uint32_t> indices;
+        float x = 0.0f;
+        float y = 0.0f;
+        float width = 0.0f;
+        float height = 0.0f;
+        float sourceUVX = 0.0f;
+        float sourceUVY = 0.0f;
+        float sourceUVWidth = 0.0f;
+        float sourceUVHeight = 0.0f;
+        Mat4 matrix = Mat4::identity();
+        Mat4 uiViewMatrix = Mat4::identity();
     };
 
-    struct BMFontLayoutResult
+    struct BMFontCreateResult
     {
-        uint32_t width = 0;
-        uint32_t height = 0;
-        std::vector<float> positions = {};
-        std::vector<float> uvs = {};
-        std::vector<uint32_t> indices = {};
+        float width = 0.0f;
+        float height = 0.0f;
+        std::vector<BMFontCharacter> characters = {};
         TextureAsset *texture = nullptr;
     };
 
@@ -53,17 +52,29 @@ namespace Boo
         BMFontManager &operator=(const BMFontManager &) = delete;
         BMFontManager() {};
         ~BMFontManager() {};
-    private:
-        void _parse(const std::wstring &text, const int fontSize, const int lineHeight, BMFontAsset *font, BMFontLayoutResult &layoutResult);
-        std::vector<std::wstring> _splitByNewline(const std::wstring &text);
-        float _parseLineWidth(BMFontAsset *font, const std::wstring &line);
-        void _generateFontMesh(BMFontAsset *font, BMFontProperty &property);
-        void _generateLineMesh(BMFontAsset *font, BMFontProperty &property, int lineIndex);
 
+    private:
+        /**
+         * 按照行分割文本
+         * @param text 文本
+         * @return 行列表
+         */
+        std::vector<std::wstring> splitLines(const std::wstring &text);
+        /**
+         * 计算每行宽度
+         * @param font 字体资产
+         * @param line 行文本
+         * @return 行宽度
+         */
+        float _parseLineWidth(BMFontAsset *font, const std::wstring &line);
+        /**
+         * 解析每行chars
+         */
+        void _parseLineChars(int lineIndex, const std::wstring &line, BMFontAsset *font, UIBMFontText *uiBMFontText, BMFontCreateResult &createResult);
     public:
         static BMFontManager *getInstance();
-        void create(BMFontAsset *font, UIBMFontText *uiBMFontText, BMFontLayoutResult &layoutResult);
-        void create(const std::wstring &text, int fontSize, int lineHeight, BMFontAsset *font, BMFontLayoutResult &layoutResult);
+        void getTextSize(const std::wstring &text, int fontSize, int lineHeight, BMFontAsset *font, float &width, float &height);
+        void create(UIBMFontText *uiBMFontText, BMFontCreateResult &createResult);
     };
 
 } // namespace Boo

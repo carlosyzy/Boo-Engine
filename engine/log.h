@@ -2,8 +2,7 @@
 #include <iostream>
 #include <cstdio>
 #include <ctime>
-#include "platforms/platform.h"
-
+#include "core/private/platform.h"
 #ifndef LOG_TAG_NAME
 #define LOG_TAG_NAME "BooEngine"
 #endif
@@ -19,8 +18,8 @@
 #else
 #define LOGV(...) ((void)0)
 #define LOGD(...) ((void)0)
-#if defined(BOO_PLATFORM_WINDOWS) || defined(BOO_PLATFORM_MACOS)
-// Linux/Mac 颜色代码
+#if defined(BOO_PLATFORM_WINDOWS) || defined(BOO_PLATFORM_MACOS) || defined(BOO_PLATFORM_LINUX)
+// Linux/Mac/Linux 颜色代码
 #define LOG_COLOR_RESET "\033[0m"
 #define LOG_COLOR_RED "\033[31m"
 #define LOG_COLOR_GREEN "\033[32m"
@@ -118,21 +117,54 @@ inline void getCurrentTime(char *buffer, size_t size)
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG_NAME, __VA_ARGS__)
 #define LOGF(...) __android_log_print(ANDROID_LOG_FATAL, LOG_TAG_NAME, __VA_ARGS__)
 #elif defined(BOO_PLATFORM_HARMONYOS)
-    // 鸿蒙平台的日志输出
-    #include "hilog/log.h"
-    
-    // 鸿蒙日志级别映射
-    #undef LOG_DOMAIN
-    #undef LOG_TAG
-    #define LOG_DOMAIN 0x3200  // 你可以修改为你自己的领域ID
-    #define LOG_TAG LOG_TAG_NAME
-    
-    // #define LOGV(...) OH_LOG_DEBUG(LOG_APP, __VA_ARGS__)  // 鸿蒙没有VERBOSE，用DEBUG代替
-    // #define LOGD(...) OH_LOG_DEBUG(LOG_APP, __VA_ARGS__)
-    #define LOGI(...) OH_LOG_INFO(LOG_APP, __VA_ARGS__)
-    #define LOGW(...) OH_LOG_WARN(LOG_APP, __VA_ARGS__)
-    #define LOGE(...) OH_LOG_ERROR(LOG_APP, __VA_ARGS__)
-    #define LOGF(...) OH_LOG_FATAL(LOG_APP, __VA_ARGS__)
+#include <cstdarg>
+#include <vector>
+#include "hilog/log.h"
+
+#undef LOG_DOMAIN
+#undef LOG_TAG
+#define LOG_DOMAIN 0x3200
+#define LOG_TAG LOG_TAG_NAME
+
+// Engine log arguments are public. Pass the rendered text to HiLog as data.
+__attribute__((format(printf, 2, 3)))
+static inline void logHarmonyMessage(LogLevel level, const char *format, ...)
+{
+    char buffer[512];
+    va_list args;
+    va_start(args, format);
+    int length = std::vsnprintf(buffer, sizeof(buffer), format, args);
+    va_end(args);
+
+    if (length < 0)
+    {
+        OH_LOG_Print(LOG_APP, LOG_ERROR, LOG_DOMAIN, LOG_TAG, "%{public}s",
+                     "[Log]::Failed to format log message");
+        return;
+    }
+    if (static_cast<std::size_t>(length) < sizeof(buffer))
+    {
+        OH_LOG_Print(LOG_APP, level, LOG_DOMAIN, LOG_TAG, "%{public}s", buffer);
+        return;
+    }
+
+    std::vector<char> message(static_cast<std::size_t>(length) + 1);
+    va_start(args, format);
+    int written = std::vsnprintf(message.data(), message.size(), format, args);
+    va_end(args);
+    if (written != length)
+    {
+        OH_LOG_Print(LOG_APP, LOG_ERROR, LOG_DOMAIN, LOG_TAG, "%{public}s",
+                     "[Log]::Failed to format long log message");
+        return;
+    }
+    OH_LOG_Print(LOG_APP, level, LOG_DOMAIN, LOG_TAG, "%{public}s", message.data());
+}
+
+#define LOGI(...) ::logHarmonyMessage(LOG_INFO, __VA_ARGS__)
+#define LOGW(...) ::logHarmonyMessage(LOG_WARN, __VA_ARGS__)
+#define LOGE(...) ::logHarmonyMessage(LOG_ERROR, __VA_ARGS__)
+#define LOGF(...) ::logHarmonyMessage(LOG_FATAL, __VA_ARGS__)
 #else
 // 其他平台的日志实现
 #define LOGV(...) ((void)0)

@@ -33,8 +33,6 @@ class SDFUtil {
 private:
     static void _initialize(const std::vector<uint8_t> &pixels,int width, int height,std::vector<SDFStruct> &sdfStructs);
     static void _updatePixel(std::vector<SDFStruct> &sdfStructs,int width, int height,int x,int y,int nx,int ny);
-    static void _logSDF(const std::vector<SDFStruct> &sdfStructs, int width, int height);
-    static void _logSDF(const std::vector<uint8_t> &pixels, int width, int height);
     
 public:
     static std::vector<uint8_t> generateSDF(const std::vector<uint8_t> &pixels, int width, int height);

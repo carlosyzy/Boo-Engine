@@ -1,17 +1,18 @@
 #pragma once
+#include <cstdint>
 #include "vec3.h"
 
 namespace Boo
 {
-    enum class RotationOrder
-    {
-        YZX, // 默认顺序
-        XYZ,
-        XZY,
-        YXZ,
-        ZXY,
-        ZYX
-    };
+    // enum class RotationOrder
+    // {
+    //     YZX, // 默认顺序
+    //     XYZ,
+    //     XZY,
+    //     YXZ,
+    //     ZXY,
+    //     ZYX
+    // };
     class Quat
     {
     private:
@@ -48,22 +49,21 @@ namespace Boo
          */
         static void fromMat3(const float *m, Quat &out);
         /**
-         * @brief 将四元数转换为欧拉角
+         * @brief 将四元数转换为欧拉角 (XYZ顺序)
          * @param out 输出的欧拉角 (x: bank, y: heading, z: attitude)
          * @param q 输入的四元数
-         * @param outerZ 是否使用外Z轴旋转
          */
-        static void toEuler(const Quat &q, bool outerZ,Vec3 &eulerAngles);
+        static void toEuler(const Quat &q, Vec3 &eulerAngles);
          /**
          * @brief 从欧拉角创建四元数
-         * @brief 根据欧拉角信息计算四元数，旋转顺序为 YZX，即先绕Y旋转，再绕Z，最后绕X旋转。
+         * @brief 根据欧拉角信息计算四元数，旋转顺序为XYZ (先X，再Y，最后Z)
          * @param x 欧拉角X轴
          * @param y 欧拉角Y轴
          * @param z 欧拉角Z轴
-         * @param order 旋转顺序，默认YZX
+         * @param out 输出的四元数
          */
         
-        static void fromEuler(float x, float y, float z, RotationOrder order,Quat &out);
+        static void fromEuler(float x, float y, float z, Quat &out);
         
         /**
          * @en Sets a third order matrix with view direction and up direction. Then save the results to out matrix

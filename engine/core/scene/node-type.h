@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include "core/scene/node-activator.h"
 namespace Boo
 {
     /**
@@ -29,7 +30,7 @@ namespace Boo
      * 用于判断节点是否需要更新其变换矩阵
      * 目前属于内部使用，不建议外部直接操作
      */
-    enum ENodeTransformFlag : uint32_t
+    enum class ENodeTransformFlag : uint32_t
 	{
 		NONE_FLAG = 0,
 		POSITION_FLAG = 1 << 0,
