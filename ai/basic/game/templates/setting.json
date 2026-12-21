@@ -1,0 +1,5 @@
+{
+  "BooEngine": "v1.0.0",
+  "Project": {"uiWidth": 1280, "uiHeight": 720, "uiFitMode": 2, "fps": 60},
+  "AlphaTime": 0.3
+}

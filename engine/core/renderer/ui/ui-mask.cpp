@@ -29,13 +29,11 @@ namespace Boo
     }
     void UIMask::_createDefaultMaterial()
     {
-        MaterialAsset *mtlAdd = dynamic_cast<MaterialAsset *>(assetManager->getAsset(AssetBuiltinMaterial::UIMaskAdd)); // AssetBuiltinMaterial::UIMaskAdd
-        this->_addMaterialAsset = new MaterialAsset();
-        this->_addMaterialAsset->create(mtlAdd);
+        MaterialAsset *mtlAdd = dynamic_cast<MaterialAsset *>(assetManager->getAsset(AssetBuiltinMaterial::UIMaskAdd));
+        this->_addMaterialAsset = assetManager->cloneMaterial(mtlAdd);
 
         MaterialAsset *mtlSub = dynamic_cast<MaterialAsset *>(assetManager->getAsset(AssetBuiltinMaterial::UIMaskSub));
-        this->_subMaterialAsset = new MaterialAsset();
-        this->_subMaterialAsset->create(mtlSub);
+        this->_subMaterialAsset = assetManager->cloneMaterial(mtlSub);
     }
 
     void UIMask::_createDefaultMesh()
@@ -50,6 +48,7 @@ namespace Boo
     void UIMask::OnEnable()
     {
         UIRenderer::OnEnable();
+        this->_updateUIViewMatrix();
     }
     void UIMask::Update(float deltaTime)
     {
@@ -61,80 +60,70 @@ namespace Boo
     }
     void UIMask::Render(Camera *camera)
     {
-        if (!this->_canRenderer(camera))
-        {
-            return;
-        }
-        if (this->_addMaterialAsset == nullptr)
-        {
-            return;
-        }
-        if (this->_subMaterialAsset == nullptr)
-        {
-            return;
-        }
-        if (this->_maskMesh == nullptr)
-        {
-            return;
-        }
         UIRenderer::Render(camera);
-        // 后续添加节点层级alpha测试
-        const Mat4 &matrix = this->_node2D->getUIWorldMatrix();
-        Mat4::multiply(matrix, view->getFitMatrix(), this->_uiViewMatrix);
-        // 更新世界矩阵
-        this->_addMaterialAsset->setModelWorldMatrix(this->_uiViewMatrix.data());
-        GfxManager::getInstance()->submitRenderObject(camera->getUuid(), this->_addMaterialAsset->getGfxMaterial(), this->_maskMesh->getGfxMesh(0));
-        profiler->addObjectCount(1);
+        if (this->_node->hasFrameTransformFlag() || screen->hasFrameTransformFlag())
+		{
+			//  后续添加节点层级alpha测试
+			this->_updateUIViewMatrix();
+		}
+        if (this->_node2D->getSize().getHeight() <= 0 || this->_node2D->getSize().getWidth() <= 0)
+        {
+            return; // 节点不可见
+        }
+        if (this->_addMaterialAsset == nullptr || this->_subMaterialAsset == nullptr || this->_maskMesh == nullptr)
+        {
+            return;
+        }
+        BooGfx::GfxManager::getInstance()->submitRendererCameraObject(camera->getRendererCamera(), this->_addMaterialAsset->getGfxMaterial(), this->_maskMesh->getGfxMesh(0));
     }
     void UIMask::lateRender(Camera *camera)
     {
-        if (!this->_canRenderer(camera))
+        if (this->_node2D->getSize().getHeight() <= 0 || this->_node2D->getSize().getWidth() <= 0)
+        {
+            return; // 节点不可见
+        }
+        if (this->_addMaterialAsset == nullptr || this->_subMaterialAsset == nullptr || this->_maskMesh == nullptr)
         {
             return;
         }
-        if (this->_addMaterialAsset == nullptr)
-        {
-            return;
-        }
-        if (this->_subMaterialAsset == nullptr)
-        {
-            return;
-        }
-        if (this->_maskMesh == nullptr)
-        {
-            return;
-        }
-        UIRenderer::Render(camera);
-        // 后续添加节点层级alpha测试
+        BooGfx::GfxManager::getInstance()->submitRendererCameraObject(camera->getRendererCamera(), this->_subMaterialAsset->getGfxMaterial(), this->_maskMesh->getGfxMesh(0));
+    }
+    void UIMask::_updateUIViewMatrix()
+    {
         const Mat4 &matrix = this->_node2D->getUIWorldMatrix();
-        Mat4::multiply(matrix, view->getFitMatrix(), this->_uiViewMatrix);
-        // 更新世界矩阵
-        this->_subMaterialAsset->setModelWorldMatrix(this->_uiViewMatrix.data());
-        GfxManager::getInstance()->submitRenderObject(camera->getUuid(), this->_subMaterialAsset->getGfxMaterial(), this->_maskMesh->getGfxMesh(0));
+        Mat4::multiply(matrix, screen->getDesignFitPhysicalMatrix(), this->_uiViewMatrix);
+        if (this->_addMaterialAsset != nullptr)
+        {
+            this->_addMaterialAsset->setModelWorldMatrix(this->_uiViewMatrix.data());
+        }
+        if (this->_subMaterialAsset != nullptr)
+        {
+            this->_subMaterialAsset->setModelWorldMatrix(this->_uiViewMatrix.data());
+        }
     }
     void UIMask::OnDisable()
     {
         UIRenderer::OnDisable();
     }
-    void UIMask::destroy()
+    void UIMask::OnDestroy()
     {
-        UIRenderer::destroy();
+        UIRenderer::OnDestroy();
+        // 材质是每个渲染组件的独立资源,组件销毁时需要销毁
+        if (this->_addMaterialAsset != nullptr)
+        {
+            this->_addMaterialAsset->destroy();
+            this->_addMaterialAsset = nullptr;
+        }
+        if (this->_subMaterialAsset != nullptr)
+        {
+            this->_subMaterialAsset->destroy();
+            this->_subMaterialAsset = nullptr;
+        }
+        // 网格是全局的,不需要销毁
+        this->_maskMesh = nullptr;
     }
     UIMask::~UIMask()
     {
-        if (this->_addMaterialAsset != nullptr)
-		{
-			this->_addMaterialAsset->destroy();
-			delete this->_addMaterialAsset;
-			this->_addMaterialAsset = nullptr;
-		}
-        if (this->_subMaterialAsset != nullptr)
-		{
-			this->_subMaterialAsset->destroy();
-			delete this->_subMaterialAsset;
-			this->_subMaterialAsset = nullptr;
-		}
-        this->_maskMesh=nullptr;
     }
 
 } // namespace Boo

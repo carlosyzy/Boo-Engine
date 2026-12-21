@@ -4,6 +4,7 @@
 #include "core/util/uuid-util.h"
 #include "core/component/component-factory.h"
 #include "core/renderer/ui/ui-renderer.h"
+#include <core/renderer/ui/ui-mask.h>
 
 namespace Boo
 {
@@ -30,8 +31,9 @@ namespace Boo
 		this->_worldTransformFlag = static_cast<uint32_t>(ENodeTransformFlag::ALL_FLAG);
 		this->_frameTransformFlag = static_cast<uint32_t>(ENodeTransformFlag::ALL_FLAG);
 		this->_parent = nullptr;
-		this->_uiRenderer = nullptr;
+		this->_renderer = nullptr;
 		this->_sizeLock = (int)ENode2DSizeLock::None;
+		this->_init();
 	}
 
 	/**
@@ -63,7 +65,7 @@ namespace Boo
 		{
 			if (this->_sizeLock & (int)ENode2DSizeLock::SpriteRaw)
 			{
-				LOGW("Node2D::setSize: SpriteRaw size lock, can not set size");
+				LOGW("[Boo:Node2D]::Cannot set size: sprite raw size is locked");
 			}
 			return;
 		}
@@ -116,23 +118,25 @@ namespace Boo
 	 */
 	void Node2D::_updateWorldTransform()
 	{
-		if (!this->_isActiveInHierarchy){
+		if (!this->_isActiveInHierarchy)
+		{
 			return;
 		}
-		if (this->_worldTransformFlag == ENodeTransformFlag::NONE_FLAG){
+		if (this->_worldTransformFlag == static_cast<uint32_t>(ENodeTransformFlag::NONE_FLAG))
+		{
 			return;
 		}
 		Node::_updateWorldTransform();
 		this->_uiWorldMatrix.identity();
 		// 坐标
-		float x = this->_worldMatrix.getM12() + (0.5 - this->_anchor.getX()) * this->_size.getWidth();
-		float y = this->_worldMatrix.getM13() + (0.5 - this->_anchor.getY()) * this->_size.getHeight();
+		float x = this->_worldPosition.getX() + (0.5 - this->_anchor.getX()) * this->_size.getWidth();
+		float y = this->_worldPosition.getY() + (0.5 - this->_anchor.getY()) * this->_size.getHeight();
 		// 尺寸
-		float width = this->_worldMatrix.getM0() * this->_size.getWidth();
-		float height = this->_worldMatrix.getM5() * this->_size.getHeight();
+		float width = this->_worldScale.getX() * this->_size.getWidth();
+		float height = this->_worldScale.getY() * this->_size.getHeight();
 		Vec3 scale(width, height, 1.0f);
 		Vec3 position(x, y, 0.0f);
-		this->_uiWorldMatrix.fromTRS(position, this->_rotation, scale);
+		this->_uiWorldMatrix.fromTRS(position, this->_worldRotation, scale);
 	}
 	const Mat4 &Node2D::getUIWorldMatrix()
 	{
@@ -149,47 +153,45 @@ namespace Boo
 		Component *component = ComponentFactory::getInstance().createComponent(name, this, uuid);
 		if (component == nullptr)
 		{
-			// std::cout << name << ":Component Not register" << std::endl;
-			LOGW("[Node2D]:addComponent:: %s, %s, Component Not register", name.c_str(), uuid.c_str());
+			LOGE("[Boo:Node2D]::Component '%s' not registered (uuid: %s)", name.c_str(), uuid.c_str());
 			return nullptr;
 		}
 		if (component->getLayer() == EComponentLayer::Layer3D)
 		{
-			// std::cout << name << ":Component add fail,node type is Node3D" << std::endl;
-			LOGW("[Node2D]:addComponent:: %s, %s, Component add fail,node type is Node3D", name.c_str(), uuid.c_str());
+			LOGE("[Boo:Node2D]::Failed to add component '%s': 3D component cannot be added to 2D node (uuid: %s)", name.c_str(), uuid.c_str());
 			delete component;
 			component = nullptr;
 			return nullptr;
 		}
-		if (dynamic_cast<UIRenderer *>(component) != nullptr)
+		if (dynamic_cast<Renderer *>(component) != nullptr)
 		{
-			if (this->_uiRenderer == nullptr)
+			if (this->_renderer == nullptr)
 			{
-				this->_uiRenderer = dynamic_cast<UIRenderer *>(component);
+				this->_renderer = dynamic_cast<Renderer *>(component);
 			}
 			else
 			{
-				LOGW("[Node2D]:addComponent:: %s, %s, Component add fail,node already has UIRenderer", name.c_str(), uuid.c_str());
+				LOGE("[Boo:Node2D]::Failed to add component '%s': node already has a renderer (uuid: %s)", name.c_str(), uuid.c_str());
 				delete component;
 				component = nullptr;
 				return nullptr;
 			}
 		}
 		this->_components.push_back(component);
-
-		// LOGI("Node2D::addComponent: %s, %s", this->getName().c_str(), component->getName().c_str());
-		if (this->_parent != nullptr)
+		bool shouldActiveInHierarchy = this->_active && this->_parent && this->_parent->getActiveInHierarchy();
+		if (shouldActiveInHierarchy)
 		{
-			component->setNodeActiveInHierarchy(this->_isActiveInHierarchy);
+			NodeActivator::awakeComponent(component);
+			NodeActivator::enableComponent(component);
 		}
 		return component;
 	}
 	/**
 	 * 获取UI渲染组件
 	 */
-	UIRenderer *Node2D::getUIRenderer()
+	Renderer *Node2D::getRenderer()
 	{
-		return this->_uiRenderer;
+		return this->_renderer;
 	}
 	/**
 	 * 添加大小锁
@@ -217,14 +219,6 @@ namespace Boo
 		return this->_sizeLock;
 	}
 
-	void Node2D::update(float dt)
-	{
-		Node::update(dt);
-	}
-	void Node2D::lateUpdate(float dt)
-	{
-		Node::lateUpdate(dt);
-	}
 	void Node2D::clearNodeFrameFlag()
 	{
 		Node::clearNodeFrameFlag();
@@ -239,6 +233,10 @@ namespace Boo
 	// }
 	bool Node2D::inHitMask(float x, float y)
 	{
+		UIMask* uiMask = dynamic_cast<UIMask*>(this->getComponent("UIMask"));
+		if (uiMask==nullptr) {
+			return true;
+		}
 		const Mat4 &uiMat = this->getUIWorldMatrix();
 		float _x = uiMat.getM12();
 		float _y = uiMat.getM13();

@@ -7,7 +7,8 @@
 #include <unordered_map>
 #include <map>
 
-#include "input-type.h"
+#include "core/input/input-type.h"
+#include "core/component/component.h"
 
 namespace Boo
 {
@@ -37,14 +38,23 @@ namespace Boo
 		 */
 		std::map<uint64_t, FInputMouseStruct> _mouseButtonMap;
 
+		// /**
+		//  * @brief 节点事件 键为节点UUID
+		//  * @param 为节点输入事件结构体
+		//  */
+		// std::map<uint64_t, FNodeTouchStruct> _nodeTouchMap;
+		// std::map<std::string, uint64_t> _nodeTouchStartIDMap;
+		// std::map<std::string, uint64_t> _nodeTouchMoveIDMap;
+		/**
+		 * @brief 触摸事件 键为事件ID
+		 * @param 为节点UUID
+		 */
+		std::map<uint64_t, std::string> _nodeTouchIDMap;
 		/**
 		 * @brief 节点事件 键为节点UUID
 		 * @param 为节点输入事件结构体
 		 */
-		std::map<uint64_t, FNodeTouchStruct> _nodeTouchMap;
-		std::map<std::string, uint64_t> _nodeTouchStartIDMap;
-		std::map<std::string, uint64_t> _nodeTouchMoveIDMap;
-		std::map<std::string, uint64_t> _nodeTouchEndIDMap;
+		std::map<std::string, FNodeTouchStruct> _nodeTouchMap;
 
 	public:
 		/**
@@ -95,14 +105,13 @@ namespace Boo
 		/**
 		 * 遍历节点
 		 */
-		void _disposeInputNode(Node2D *node, std::vector<Node2D *> &nodes);
+		void _disposeInputNode(Node2D *node, std::vector<Node2D *> &nodes, bool isStart = false);
 		void _emitNodeTouchStart();
 		void _emitNodeTouchMove();
 		void _emitNodeTouchEnd();
 
 	public:
 		Input();
-		void init();
 		/**
 		 * @brief 鼠标滚动事件
 		 * @param func 回调函数
@@ -148,7 +157,7 @@ namespace Boo
 		 * @param isIntercept 是否拦截事件
 		 * @return int 输入事件ID
 		 */
-		uint64_t onNodeTouchStart(Node2D *node, std::function<void(FNodeTouchEvent &)> func, bool isIntercept = false);
+		uint64_t onNodeTouchStart(Node2D *node, std::function<void(FNodeTouchEvent &)> func, Component *target, bool isIntercept = false);
 		/**
 		 * @brief 节点触摸移动事件
 		 * @param node 节点
@@ -156,7 +165,7 @@ namespace Boo
 		 * @param isIntercept 是否拦截事件
 		 * @return int 输入事件ID
 		 */
-		uint64_t onNodeTouchMove(Node2D *node, std::function<void(FNodeTouchEvent &)> func, bool isIntercept = false);
+		uint64_t onNodeTouchMove(Node2D *node, std::function<void(FNodeTouchEvent &)> func, Component *target, bool isIntercept = false);
 		/**
 		 * @brief 节点触摸结束事件
 		 * @param node 节点
@@ -164,7 +173,7 @@ namespace Boo
 		 * @param isIntercept 是否拦截事件
 		 * @return int 输入事件ID
 		 */
-		uint64_t onNodeTouchEnd(Node2D *node, std::function<void(FNodeTouchEvent &)> func, bool isIntercept = false);
+		uint64_t onNodeTouchEnd(Node2D *node, std::function<void(FNodeTouchEvent &)> func, Component *target, bool isIntercept = false);
 		/**
 		 * @brief 注销节点触摸事件
 		 * @param node 节点
@@ -177,9 +186,10 @@ namespace Boo
 		 */
 		void offAllNodeTouch(Node2D *node);
 
+		void clear();
+		void destroy();
+
 		~Input();
 	};
 
 } // namespace Boo
-
-#include "input-impl.h"

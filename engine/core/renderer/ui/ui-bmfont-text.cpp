@@ -12,7 +12,6 @@
 #include "core/gfx/base/gfx-mesh.h"
 #include "core/gfx/base/gfx-material.h"
 #include "core/util/fmt-util.h"
-#include "core/font/bmfont-manager.h"
 
 namespace Boo
 {
@@ -21,18 +20,24 @@ namespace Boo
 																				 _text(L"Boo"),
 																				 _fontSize(40),
 																				 _lineHeight(40),
-																				 _textLen(0),
 																				 _materialAsset(nullptr),
-																				 _meshAsset(nullptr)
+																				 _meshAsset(nullptr),
+																				 _bmFont(nullptr),
+																				 _bmFontCreateResult({})
 	{
 		this->_createMaterial();
+		this->_createDefaultMesh();
 		this->_createBMFont();
 	}
 	void UIBMFontText::_createMaterial()
 	{
-		this->_materialAsset = new MaterialAsset(AssetBuiltinMaterial::UI, "", "");
 		MaterialAsset *mtl = dynamic_cast<MaterialAsset *>(assetManager->getAsset(AssetBuiltinMaterial::UI));
-		this->_materialAsset->create(mtl);
+		this->_materialAsset = assetManager->cloneMaterial(mtl);
+	}
+	// 创建默认网格
+	void UIBMFontText::_createDefaultMesh()
+	{
+		this->_meshAsset = dynamic_cast<MeshAsset *>(assetManager->getAsset(AssetBuiltinMesh::UI));
 	}
 	void UIBMFontText::_createBMFont()
 	{
@@ -41,71 +46,26 @@ namespace Boo
 		if (bmFont != nullptr)
 		{
 			this->_bmFont = bmFont;
+			this->_text = L"Boo";
 		}
 	}
 	void UIBMFontText::OnAwake()
 	{
 		UIRenderer::OnAwake();
 	}
-	void UIBMFontText::setProperty(json &data)
-	{
-		UIRenderer::setProperty(data);
-		// set text
-		if (data.contains("text") && data["text"].is_string())
-		{
-			std::wstring wstr = FmtUtil::utf8_to_wstring(data["text"].get<std::string>());
-			this->setText(wstr);
-		}
-		// set font size
-		if (data.contains("fontSize") && data["fontSize"].is_number_integer())
-		{
-			this->setSize(data["fontSize"].get<int>());
-		}
-		// set line height
-		if (data.contains("lineHeight") && data["lineHeight"].is_number_integer())
-		{
-			this->setLineHeight(data["lineHeight"].get<int>());
-		}
-		// set color
-		if (data.contains("color") && data["color"].is_object())
-		{
-			float r = 1.0f;
-			float g = 1.0f;
-			float b = 1.0f;
-			float a = 1.0f;
-			if (data["color"].contains("r") && data["color"]["r"].is_number())
-			{
-				r = data["color"]["r"].get<float>();
-			}
-			if (data["color"].contains("g") && data["color"]["g"].is_number())
-			{
-				g = data["color"]["g"].get<float>();
-			}
-			if (data["color"].contains("b") && data["color"]["b"].is_number())
-			{
-				b = data["color"]["b"].get<float>();
-			}
-			if (data["color"].contains("a") && data["color"]["a"].is_number())
-			{
-				a = data["color"]["a"].get<float>();
-			}
-			this->setColor(r, g, b, a);
-		}
-	}
 
 	void UIBMFontText::OnEnable()
 	{
 		UIRenderer::OnEnable();
-		this->_isVertDirty = true;
-		this->_isTextDirty = true;
-		this->_isMBFontDirty = true;
+		this->_isFontTxtFrameHasDirty = true;
+		this->_updateTextSize();
 	}
 	void UIBMFontText::setBMFont(std::string path)
 	{
 		BMFontAsset *bmFont = dynamic_cast<BMFontAsset *>(assetManager->getAsset(path, true));
 		if (bmFont == nullptr)
 		{
-			LOGW("[UIBMFontText]:setBMFont: path %s not found", path.c_str());
+			LOGW("[Boo:UIBMFontText]::BMFont asset not found (path: %s)", path.c_str());
 			return;
 		}
 		this->setBMFont(bmFont);
@@ -117,12 +77,18 @@ namespace Boo
 			return;
 		}
 		this->_bmFont = bmFont;
-		this->_isMBFontDirty = true;
+		this->_isFontTxtFrameHasDirty = true;
+		this->_updateTextSize();
+	}
+	BMFontAsset *UIBMFontText::getBMFont()
+	{
+		return this->_bmFont;
 	}
 	void UIBMFontText::setSize(int fontSize)
 	{
 		this->_fontSize = fontSize;
-		this->_isTextDirty = true;
+		this->_isFontTxtFrameHasDirty = true;
+		this->_updateTextSize();
 	}
 	const int &UIBMFontText::getSize()
 	{
@@ -131,7 +97,8 @@ namespace Boo
 	void UIBMFontText::setLineHeight(int lineHeight)
 	{
 		this->_lineHeight = lineHeight;
-		this->_isTextDirty = true;
+		this->_isFontTxtFrameHasDirty = true;
+		this->_updateTextSize();
 	}
 	const int &UIBMFontText::getLineHeight()
 	{
@@ -153,17 +120,19 @@ namespace Boo
 			return;
 		}
 		this->_text = text;
-		this->_isTextDirty = true;
-		size_t textLen = this->_text.length();
-		if (textLen > this->_textLen)
-		{
-			this->_textLen = textLen;
-			this->_isVertDirty = true;
-		}
+		this->_isFontTxtFrameHasDirty = true;
+		this->_updateTextSize();
 	}
 	const std::wstring &UIBMFontText::getText()
 	{
 		return this->_text;
+	}
+	void UIBMFontText::_updateTextSize()
+	{
+		float width;
+		float height;
+		BMFontManager::getInstance()->getTextSize(this->_text, this->_fontSize, this->_lineHeight, this->_bmFont, width, height);
+		this->_node2D->setSize(width, height);
 	}
 
 	void UIBMFontText::setColor(Color &color)
@@ -203,14 +172,17 @@ namespace Boo
 		}
 		this->_color = Color(r, g, b, a);
 		this->_color.set(r, g, b, a);
-		this->_materialAsset->setUIColor(r, g, b, a);
+		if (this->_materialAsset != nullptr)
+		{
+			this->_materialAsset->setUIColor(r, g, b, a);
+		}
 	}
 	void UIBMFontText::setMaterial(std::string material)
 	{
 		MaterialAsset *mtl = dynamic_cast<MaterialAsset *>(assetManager->getAsset(material, true));
 		if (mtl == nullptr)
 		{
-			LOGW("[UIBMFontText]:setMaterial: material %s not found", material.c_str());
+			LOGE("[Boo:UIBMFontText]::Material not found (path: %s)", material.c_str());
 			return;
 		}
 		this->setMaterial(mtl);
@@ -219,10 +191,12 @@ namespace Boo
 	{
 		if (material == nullptr)
 		{
-			LOGW("[UIBMFontText]:setMaterial: material %s not found", material->getName().c_str());
+			LOGE("[Boo:UIBMFontText]::Cannot set material: material pointer is null");
 			return;
 		}
-		this->_materialAsset->create(material);
+		this->_materialAsset->sync(material);
+		this->_materialAsset->setUIColor(this->_color.getR(), this->_color.getG(), this->_color.getB(), this->_color.getA());
+		this->_materialAsset->setTexture(this->_bmFontCreateResult.texture);
 	}
 
 	void UIBMFontText::Update(float deltaTime)
@@ -235,185 +209,88 @@ namespace Boo
 	}
 	void UIBMFontText::Render(Camera *camera)
 	{
-		if (!this->_canRenderer(camera))
+		UIRenderer::Render(camera);
+		if (this->_text.size() <= 0 || this->_fontSize <= 0 || this->_bmFont == nullptr)
 		{
 			return;
 		}
-		if (this->_text.size() <= 0)
+		this->_updateBMFontCharacterDatas();
+		if (this->_bmFontCreateResult.characters.empty())
 		{
 			return;
-		}
-		if (this->_bmFont == nullptr)
-		{
-			return;
-		}
-		if (this->_isVertDirty)
-		{
-			this->_createMesh();
-			this->_isVertDirty = false;
-		}
-		if (this->_isTextDirty || this->_isMBFontDirty)
-		{
-			this->_updateBMFont();
-			this->_isTextDirty = false;
-			this->_isMBFontDirty = false;
 		}
 		if (this->_meshAsset == nullptr || this->_materialAsset == nullptr)
 		{
 			return;
 		}
-		UIRenderer::Render(camera);
-		// 1. 先添加模型矩阵 (16个float)
-		const Mat4 &matrix = this->_node2D->getUIWorldMatrix();
-		Mat4::multiply(matrix, view->getFitMatrix(), this->_uiViewMatrix);
-		// 更新世界矩阵
-		this->_materialAsset->setModelWorldMatrix(this->_uiViewMatrix.data());
-		GfxManager::getInstance()->submitRenderObject(camera->getUuid(), this->_materialAsset->getGfxMaterial(), this->_meshAsset->getGfxMesh(0));
-		// 增加渲染物体数量
-		profiler->addObjectCount(1);
-	}
-	void UIBMFontText::_createMesh()
-	{
-		if (this->_meshAsset != nullptr)
-		{
-			this->_meshAsset->destroy();
-			this->_meshAsset = nullptr;
-		}
-		size_t textLen = this->_text.length();
-		if (textLen <= 0)
-		{
-			return;
-		}
-		this->_meshAsset = new MeshAsset();
-		std::vector<float> positions = {};
-		std::vector<float> uvs = {};
-		std::vector<uint32_t> indices = {};
-		positions.reserve(textLen * 6 * 3); // 1800
-		uvs.reserve(textLen * 6 * 2);		// 1200
-		indices.reserve(textLen * 6);		// 600
 
-		for (int i = 0; i < textLen; i++)
+		for (int i = 0; i < this->_bmFontCreateResult.characters.size(); i++)
 		{
-			// 每个字符两个三角形,6个顶点
-			// 第一个三角形
-			// 顶点0 左上角
-			positions.push_back(-0.5f);
-			positions.push_back(0.5f);
-			positions.push_back(0.0f);
-			uvs.push_back(0.0f);
-			uvs.push_back(0.0f);
-			// 顶点1 左下角
-			positions.push_back(-0.5f);
-			positions.push_back(-0.5f);
-			positions.push_back(0.0f);
-			uvs.push_back(0.0f);
-			uvs.push_back(1.0f);
-			// 顶点2 右下角
-			positions.push_back(0.5f);
-			positions.push_back(-0.5f);
-			positions.push_back(0.0f);
-			uvs.push_back(1.0f);
-			uvs.push_back(1.0f);
-			// 第二个三角形
-			// 顶点3 左上角
-			positions.push_back(-0.5f);
-			positions.push_back(0.5f);
-			positions.push_back(0.0f);
-			uvs.push_back(0.0f);
-			uvs.push_back(0.0f);
-			// 顶点4 右下角
-			positions.push_back(0.5f);
-			positions.push_back(-0.5f);
-			positions.push_back(0.0f);
-			uvs.push_back(1.0f);
-			uvs.push_back(1.0f);
-			// 顶点5 右上角
-			positions.push_back(0.5f);
-			positions.push_back(0.5f);
-			positions.push_back(0.0f);
-			uvs.push_back(1.0f);
-			uvs.push_back(0.0f);
+			BMFontCharacter &character = this->_bmFontCreateResult.characters[i];
+			this->_materialAsset->setModelWorldMatrix(character.uiViewMatrix.data());
+			this->_materialAsset->setUIAtlasFrame(character.sourceUVX, character.sourceUVY, character.sourceUVWidth, character.sourceUVHeight, character.sourceUVX, character.sourceUVY, character.sourceUVWidth, character.sourceUVHeight);
+			BooGfx::GfxManager::getInstance()->submitRendererCameraObject(camera->getRendererCamera(), this->_materialAsset->getGfxMaterial(), this->_meshAsset->getGfxMesh(0));
 		}
-		uint32_t vertexCount = positions.size() / 3;
-		for (int i = 0; i < vertexCount; i++)
-		{
-			indices.push_back(i * 3);
-			indices.push_back(i * 3 + 1);
-			indices.push_back(i * 3 + 2);
-		}
-		FMeshPrimitive primitive;
-		primitive.index = 0;
-		primitive.mode = EMeshMode::UI;
-		primitive._positions = positions;
-		primitive._uvs = uvs;
-		primitive._indices = indices;
-		this->_meshAsset->createDynamic({primitive});
 	}
-	void UIBMFontText::_updateBMFont()
+	void UIBMFontText::_updateBMFontCharacterDatas()
 	{
-		if (this->_bmFont == nullptr)
+
+		if (this->_isFontTxtFrameHasDirty == true)
 		{
-			return;
+			Vec3 charPos;
+			Vec3 charScale;
+			Quat charRot;
+			Mat4 charMatrix;
+			const Mat4 &matrix = this->_node2D->getWorldMatrix();
+			BMFontManager::getInstance()->create(this, this->_bmFontCreateResult);
+			for (int i = 0; i < this->_bmFontCreateResult.characters.size(); i++)
+			{
+				BMFontCharacter &character = this->_bmFontCreateResult.characters[i];
+				charPos.set(character.x, character.y, 0.0f);
+				charScale.set(character.width, character.height, 1.0f);
+				character.matrix.fromTRS(charPos, charRot, charScale);
+				Mat4::multiply(character.matrix, matrix, charMatrix);
+				Mat4::multiply(charMatrix, screen->getDesignFitPhysicalMatrix(), character.uiViewMatrix);
+			}
+			if (this->_materialAsset != nullptr)
+			{
+				this->_materialAsset->setTexture(this->_bmFontCreateResult.texture);
+			}
 		}
-		if (this->_meshAsset == nullptr || this->_materialAsset == nullptr || this->_node2D == nullptr)
+		else if (this->_node->hasFrameTransformFlag() || screen->hasFrameTransformFlag())
 		{
-			return;
+			Mat4 charMatrix;
+			const Mat4 &matrix = this->_node2D->getWorldMatrix();
+			for (int i = 0; i < this->_bmFontCreateResult.characters.size(); i++)
+			{
+				BMFontCharacter &character = this->_bmFontCreateResult.characters[i];
+				Mat4::multiply(character.matrix, matrix, charMatrix);
+				Mat4::multiply(charMatrix, screen->getDesignFitPhysicalMatrix(), character.uiViewMatrix);
+			}
 		}
-		if (this->_text.length() <= 0)
-		{
-			return;
-		}
-		if (this->_fontSize <= 0)
-		{
-			return;
-		}
-		BMFontLayoutResult result = {};
-		BMFontManager::getInstance()->create(this->_bmFont, this, result);
-		if (result.width <= 0 || result.height <= 0)
-		{
-			return;
-		}
-		this->_node2D->setSize(result.width, result.height);
-		if (result.positions.empty() || result.uvs.empty() || result.indices.empty())
-		{
-			return;
-		}
-		if (result.texture == nullptr)
-		{
-			return;
-		}
-		FMeshPrimitive primitive;
-		primitive._positions = result.positions;
-		primitive._uvs = result.uvs;
-		primitive._indices = result.indices;
-		int vertexCount = result.positions.size() / 3;
-		this->_meshAsset->updateDynamicSubMesh(0, primitive);
-		this->_materialAsset->setTexture(result.texture);
+		this->_isFontTxtFrameHasDirty = false;
 	}
 	void UIBMFontText::OnDisable()
 	{
 		UIRenderer::OnDisable();
 	}
 
-	void UIBMFontText::destroy()
+	void UIBMFontText::OnDestroy()
 	{
-		UIRenderer::destroy();
-	}
-	UIBMFontText::~UIBMFontText()
-	{
-		if (this->_meshAsset != nullptr)
-		{
-			this->_meshAsset->destroy();
-			delete this->_meshAsset;
-		}
+		UIRenderer::OnDestroy();
+		// 材质是每个渲染组件的独立资源,组件销毁时需要销毁
 		if (this->_materialAsset != nullptr)
 		{
 			this->_materialAsset->destroy();
 			delete this->_materialAsset;
 		}
 		this->_materialAsset = nullptr;
+		// 文字 mesh是全局的,清空不销毁
 		this->_meshAsset = nullptr;
+		// bmfont 是全局的,不需要销毁
 		this->_bmFont = nullptr;
 	}
-
+	UIBMFontText::~UIBMFontText()
+	{
+	}
 } // namespace Boo

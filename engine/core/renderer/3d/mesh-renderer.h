@@ -9,7 +9,7 @@
 #include <array>
 #include <cstdint>
 
-#include "core/component/component.h"
+#include "core/renderer/renderer.h"
 #include "core/component/component-register.h"
 
 namespace Boo
@@ -21,43 +21,43 @@ namespace Boo
     class Node3D;
     class MeshAsset;
 
-    class MeshRenderer : public Component
+    class MeshRenderer : public Renderer
     {
     private:
+      
     protected:
         Node3D *_node3D;
         MeshAsset *_meshAsset;
         std::vector<MaterialAsset *> _materials;
 
+        void _createDefaultMaterial();
         void _clearMaterials();
-        void _resetMaterials();
-
     public:
         MeshRenderer(std::string name, Node *node, std::string uuid = "");
         void OnAwake() override;
         void OnEnable() override;
-        void setProperty(json &data) override;
-        std::vector<MaterialAsset *> getMaterials();
-        MaterialAsset *getMaterial();
-        MaterialAsset *getMaterial(int index);
-
-        void setMesh(std::string meshUuid);
         /**
          * @brief 设置网格资产
-         * @param meshAsset 网格资产
+         * @param path 网格资产路径
          */
+        void setMesh(std::string path);
         void setMesh(MeshAsset *meshAsset);
         /**
          * @brief 设置材质资产
-         * @param materialName 材质名称
+         * @param path 材质路径
          */
-        void setMaterial(std::string materialName);
+        void setMaterial(std::string path);
         void setMaterial(MaterialAsset *materialAsset);
-        void setMaterial(int index, std::string materialName);
+        void setMaterial(int index, std::string path);
         void setMaterial(int index, MaterialAsset *materialAsset);
 
         void setTexture(std::string path);
         void setTexture(TextureAsset *texture);
+
+        MaterialAsset *getMaterial();
+        MaterialAsset *getMaterial(int index);
+        std::vector<MaterialAsset *> getMaterials();
+         
 
         void Update(float deltaTime) override;
         void LateUpdate(float deltaTime) override;
@@ -67,8 +67,7 @@ namespace Boo
          */
         void Render(Camera *camera);
         void OnDisable() override;
-        void OnDestroy() override {};
-        void destroy() override;
+        void OnDestroy() override;
         ~MeshRenderer() override;
     };
     REGISTER_COMPONENT(MeshRenderer, "Mesh Renderer Component")

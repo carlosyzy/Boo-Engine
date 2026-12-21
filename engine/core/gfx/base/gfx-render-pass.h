@@ -1,23 +1,25 @@
 #pragma once
-// #include <vulkan/vulkan_core.h>
 #include <vector>
 #include <string>
 #include <unordered_map>
-#include "../gfx-struct.h"
-class GfxContext;
-
-class GfxRenderPass
+#include "./gfx-type.h"
+namespace BooGfx
 {
-private:
-protected:
-	std::string _name;
-	VkRenderPass _vkRenderPass = VK_NULL_HANDLE;
-	virtual void _create();
-public:
-	GfxRenderPass(std::string name);
-	const std::string name();
-	VkRenderPass getVKRenderPass();
-	void _clear();
-	void _reset();
-	virtual ~GfxRenderPass();
-};
+    class GfxDevice;
+    class GfxRenderPass
+    {
+    private:
+    protected:
+        GfxDevice *_device = nullptr;
+        std::string _name;
+        VkFormat _colorAttachmentFormat = VK_FORMAT_UNDEFINED;
+        VkRenderPass _vkRenderPass = VK_NULL_HANDLE;
+    public:
+        GfxRenderPass(const std::string &name, GfxDevice *device);
+        VkRenderPass getVKRenderPass();
+        const std::string &getName();
+        virtual void create();
+        virtual void clean();
+        virtual ~GfxRenderPass();
+    };
+} // namespace BooGfx

@@ -2,10 +2,16 @@
 #include "log.h"
 #include "boo.h"
 #include "core/component/component.h"
+#include "core/private/object-datas.h"
 
 namespace Boo
 {
-	const ENodeLayer Node::getLayer() const
+	void Node::_init()
+	{
+		ObjectDatas::addNode(this);
+		this->_isValid = true;
+	}
+	ENodeLayer Node::getLayer() const
 	{
 		return this->_layer;
 	}
@@ -34,10 +40,14 @@ namespace Boo
 	{
 		this->_groupID = groupID;
 	}
+	bool Node::getValid() const
+	{
+		return this->_isValid;
+	}
 
 	void Node::setPosition(float x, float y, float z)
 	{
-		if (this->_isLocked)
+		if (this->_privateIsLocked)
 			return;
 		if (this->_position.getX() == x && this->_position.getY() == y && this->_position.getZ() == z)
 		{
@@ -49,7 +59,7 @@ namespace Boo
 	/**
 	 * 获取本地位置
 	 */
-	const Vec3 &Node::getPosition()
+	Vec3 Node::getPosition() const
 	{
 		return this->_position;
 	}
@@ -60,7 +70,7 @@ namespace Boo
 	{
 		if (this->_parent == nullptr)
 			return;
-		if (this->_isLocked)
+		if (this->_privateIsLocked)
 			return;
 		if (this->_worldPosition.getX() == x && this->_worldPosition.getY() == y && this->_worldPosition.getZ() == z)
 		{
@@ -76,7 +86,7 @@ namespace Boo
 	/**
 	 * 获取世界位置
 	 */
-	const Vec3 &Node::getWorldPosition()
+	Vec3 Node::getWorldPosition()
 	{
 		this->_updateWorldTransform();
 		return this->_worldPosition;
@@ -86,17 +96,20 @@ namespace Boo
 	 */
 	void Node::setEulerAngles(float x, float y, float z)
 	{
-		if (this->_isLocked)
+		if (this->_privateIsLocked)
 			return;
-		this->_eulerAngles.set(x, y, z);
+		if (this->_eulerAngles.getX() == x && this->_eulerAngles.getY() == y && this->_eulerAngles.getZ() == z)
+		{
+			return;
+		}
 		Quat rotation;
-		Quat::fromEuler(x, y, z, RotationOrder::YZX, rotation);
+		Quat::fromEuler(x, y, z, rotation);
 		this->setRotation(rotation.getX(), rotation.getY(), rotation.getZ(), rotation.getW());
 	}
 	/**
 	 * 获取欧拉角
 	 */
-	const Vec3 &Node::getEulerAngles()
+	Vec3 Node::getEulerAngles() const
 	{
 		return this->_eulerAngles;
 	}
@@ -105,20 +118,20 @@ namespace Boo
 	 */
 	void Node::setRotation(float x, float y, float z, float w)
 	{
-		if (this->_isLocked)
+		if (this->_privateIsLocked)
 			return;
 		if (this->_rotation.getX() == x && this->_rotation.getY() == y && this->_rotation.getZ() == z && this->_rotation.getW() == w)
 		{
 			return;
 		}
 		this->_rotation.set(x, y, z, w);
-		Quat::toEuler(this->_rotation, false, this->_eulerAngles);
+		Quat::toEuler(this->_rotation, this->_eulerAngles);
 		this->_updateWorldTransformFlag(ENodeTransformFlag::ROTATION_FLAG);
 	}
 	/**
 	 * 获取本地角度
 	 */
-	const Quat &Node::getRotation()
+	Quat Node::getRotation() const
 	{
 		return this->_rotation;
 	}
@@ -129,7 +142,7 @@ namespace Boo
 	{
 		if (this->_parent == nullptr)
 			return;
-		if (this->_isLocked)
+		if (this->_privateIsLocked)
 			return;
 		if (this->_worldRotation.getX() == x && this->_worldRotation.getY() == y && this->_worldRotation.getZ() == z && this->_worldRotation.getW() == w)
 		{
@@ -143,7 +156,7 @@ namespace Boo
 		Quat::multiply(conjugateQuat, worldQuat, localQuat);
 		this->setRotation(localQuat.getX(), localQuat.getY(), localQuat.getZ(), localQuat.getW());
 	}
-	const Quat &Node::getWorldRotation()
+	Quat Node::getWorldRotation()
 	{
 		this->_updateWorldTransform();
 		return this->_worldRotation;
@@ -154,7 +167,7 @@ namespace Boo
 	 */
 	void Node::setScale(float x, float y, float z)
 	{
-		if (this->_isLocked)
+		if (this->_privateIsLocked)
 			return;
 		if (this->_scale.getX() == x && this->_scale.getY() == y && this->_scale.getZ() == z)
 		{
@@ -166,7 +179,7 @@ namespace Boo
 	/**
 	 * 获取本地缩放
 	 */
-	const Vec3 &Node::getScale()
+	Vec3 Node::getScale() const
 	{
 		return this->_scale;
 	}
@@ -177,7 +190,7 @@ namespace Boo
 	{
 		if (this->_parent == nullptr)
 			return;
-		if (this->_isLocked)
+		if (this->_privateIsLocked)
 			return;
 		if (this->_worldScale.getX() == x && this->_worldScale.getY() == y && this->_worldScale.getZ() == z)
 		{
@@ -205,18 +218,18 @@ namespace Boo
 	void Node::setMatrix(const Mat4 &matrix)
 	{
 		Mat4::toSRT(matrix, &this->_position, &this->_rotation, &this->_scale);
-		Quat::toEuler(this->_rotation, false, this->_eulerAngles);
+		Quat::toEuler(this->_rotation, this->_eulerAngles);
 		this->_updateWorldTransformFlag(ENodeTransformFlag::ALL_FLAG);
 	}
 
-	const Mat4 &Node::getLocalMatrix()
+	const Mat4 &Node::getLocalMatrix() const
 	{
 		return this->_localMatrix;
 	}
 	/**
 	 * 获取世界缩放
 	 */
-	const Vec3 &Node::getWorldScale()
+	Vec3 Node::getWorldScale()
 	{
 		this->_updateWorldTransform();
 		return this->_worldScale;
@@ -246,16 +259,16 @@ namespace Boo
 		Mat4::getPosition(this->_worldMatrix, this->_worldPosition);
 		Mat4::getScale(this->_worldMatrix, this->_worldScale);
 		Mat4::getRotation(this->_worldMatrix, this->_worldRotation);
-		this->_worldTransformFlag = ENodeTransformFlag::NONE_FLAG;
+		this->_worldTransformFlag = static_cast<uint32_t>(ENodeTransformFlag::NONE_FLAG);
 	}
 	/**
 	 * @brief 当前节点在当前帧帧内是否发生了变换
 	 * @return true 发生了变换
 	 * @return false 没有发生变换
 	 */
-	const bool Node::hasFrameTransformFlag() const
+	bool Node::hasFrameTransformFlag()
 	{
-		return (this->_frameTransformFlag != ENodeTransformFlag::NONE_FLAG);
+		return (this->_frameTransformFlag != static_cast<uint32_t>(ENodeTransformFlag::NONE_FLAG));
 	}
 	/**
 	 * @brief 获取世界矩阵
@@ -265,75 +278,6 @@ namespace Boo
 	{
 		this->_updateWorldTransform();
 		return this->_worldMatrix;
-	}
-	/**
-	 * 添加子节点
-	 */
-	void Node::addChild(Node *child)
-	{
-		if (nullptr == child)
-		{
-			LOGW("[Node]:addChild:: child is nullptr");
-			return;
-		}
-		child->removeFromParent();
-		child->setParent(this);
-	}
-	/**
-	 * 从父节点中移除子节点
-	 */
-	void Node::removeChild(Node *node)
-	{
-		if (nullptr == node)
-		{
-			LOGW("[Node]:removeChild:: node is nullptr");
-			return;
-		}
-		// 使用标准算法更安全
-		auto it = std::find(this->_children.begin(), this->_children.end(), node);
-		if (it != this->_children.end())
-		{
-			this->_children.erase(it);
-		}
-		// 更新节点激活结构
-		node->_updateActiveInHierarchyState(false);
-	}
-	/**
-	 * @brief 从父节点中移除
-	 */
-	void Node::removeFromParent()
-	{
-		if (this->_parent == nullptr)
-		{
-			// LOGW("[Node]:removeFromParent:: %s is not in parent", this->getName().c_str());
-			return;
-		}
-		this->_parent->removeChild(this);
-		this->_parent = nullptr;
-	}
-
-	void Node::setParent(Node *parent)
-	{
-		if (nullptr == parent)
-		{
-			LOGW("[Node]:setParent:: parent is nullptr");
-			return;
-		}
-		if (this->_parent == parent)
-		{
-			LOGW("[Node]:setParent:: %s already in parent %s", this->getName().c_str(), this->_parent->getName().c_str());
-			return;
-		}
-		if (this->_parent != nullptr)
-		{
-			this->removeFromParent();
-		}
-
-		this->_parent = parent;
-		this->_parent->_children.push_back(this);
-		// 更新节点结构激活状态
-		bool _isActiveInHierarchy = this->_parent->_isActiveInHierarchy && this->_active;
-		this->_updateActiveInHierarchyState(_isActiveInHierarchy);
 	}
 	std::vector<Node *> &Node::getChildren()
 	{
@@ -350,6 +294,29 @@ namespace Boo
 		}
 		return nullptr;
 	}
+	void Node::_privateDelChild(Node *node)
+	{
+		if (nullptr == node)
+		{
+			LOGW("[Boo:Node]::Cannot remove child node: node pointer is null");
+			return;
+		}
+		// 使用标准算法更安全
+		auto it = std::find(this->_children.begin(), this->_children.end(), node);
+		if (it != this->_children.end())
+		{
+			this->_children.erase(it);
+		}
+	}
+	void Node::_privateAddChild(Node *node)
+	{
+		if (nullptr == node)
+		{
+			LOGW("[Boo:Node]::Cannot add child node: node pointer is null");
+			return;
+		}
+		this->_children.push_back(node);
+	}
 	/**
 	 * @brief 获取父节点
 	 * @return Node* 父节点
@@ -357,6 +324,64 @@ namespace Boo
 	Node *Node::getParent()
 	{
 		return this->_parent;
+	}
+	/**
+	 * 添加子节点
+	 */
+	void Node::addChild(Node *child)
+	{
+		if (nullptr == child)
+		{
+			LOGW("[Boo:Node]::Cannot add child node: child pointer is null");
+			return;
+		}
+		child->setParent(this);
+	}
+	/**
+	 * 从父节点中移除子节点
+	 */
+	void Node::removeChild(Node *node)
+	{
+		if (nullptr == node)
+		{
+			LOGW("[Boo:Node]::Cannot remove child node: node pointer is null");
+			return;
+		}
+		node->setParent(nullptr);
+	}
+	/**
+	 * @brief 从父节点中移除
+	 */
+	void Node::removeFromParent()
+	{
+		if (this->_parent == nullptr)
+		{
+			return;
+		}
+		this->_parent->removeChild(this);
+		this->_parent = nullptr;
+	}
+
+	void Node::setParent(Node *parent)
+	{
+		if (this->_parent == parent)
+		{
+			LOGW("[Boo:Node]::'%s' is already child of parent '%s'", this->getName().c_str(), this->_parent->getName().c_str());
+			return;
+		}
+		Node *oldParent = this->_parent;
+		// 从旧父节点中移除子节点
+		if (oldParent)
+		{
+			oldParent->_privateDelChild(this);
+		}
+		this->_parent = parent;
+		if (parent)
+		{
+			parent->_privateAddChild(this);
+		}
+		bool shouldActiveInHierarchy = this->_active && this->_parent && this->_parent->getActiveInHierarchy();
+		NodeActivator::activateNode(this, shouldActiveInHierarchy);
 	}
 
 	void Node::setActive(bool active)
@@ -370,9 +395,8 @@ namespace Boo
 		{
 			return;
 		}
-		// 子节点是否激活 = 父节点是否激活 && 子节点是否激活
-		bool _isActiveInHierarchy = this->_parent->_isActiveInHierarchy && this->_active;
-		this->_updateActiveInHierarchyState(_isActiveInHierarchy);
+		bool shouldActiveInHierarchy = this->_active && this->_parent && this->_parent->getActiveInHierarchy();
+		NodeActivator::activateNode(this, shouldActiveInHierarchy);
 	}
 
 	bool Node::getActive() const
@@ -388,95 +412,31 @@ namespace Boo
 	{
 		return this->_isActiveInHierarchy;
 	}
-
-	void Node::_updateActiveInHierarchyState(bool isActiveInHierarch)
+	void Node::_setActiveInHierarchy(bool active)
 	{
-		if (this->_isActiveInHierarchy == isActiveInHierarch)
-		{
-			return;
-		}
-
-		// LOGW("[Node]:addChild:: _upda teActiveInHierarchyState %d ", isActiveInHierarch);
-		if (isActiveInHierarch)
-		{
-			this->_isActiveInHierarchy = true;
-			this->_activeNodeInHierarchyState();
-		}
-		else
-		{
-			this->_isActiveInHierarchy = false;
-			this->_deactiveNodeInHierarchyState();
-		}
-	}
-	void Node::_activeNodeInHierarchyState()
-	{
-		// 递归激活的节点
-		// LOGW("[Node]:addChild:: _activeNodeInHierarchyState %s ", this->getName().c_str());
-		for (auto *component : this->_components)
-		{
-			component->setNodeActiveInHierarchy(true);
-		}
-		for (auto &child : this->_children)
-		{
-			if (child->_active)
-			{
-				child->_isActiveInHierarchy = true;
-				child->_activeNodeInHierarchyState();
-			}
-		}
-	}
-	void Node::_deactiveNodeInHierarchyState()
-	{
-		std::vector<Node *> children;
-		this->_getAllChildrenOfRecursion(this, children);
-		// 从后往前遍历，确保子节点先被处理
-		for (int i = children.size() - 1; i >= 0; --i)
-		{
-			Node *child = children[i];
-			child->_isActiveInHierarchy = false;
-			// 更新组件生命周期
-			for (auto &component : child->_components)
-			{
-				component->setNodeActiveInHierarchy(false);
-			}
-		}
-	}
-	/**
-	 * 递归获取当前节点所有子节点,然后倒叙返回
-	 */
-	void Node::_getAllChildrenOfRecursion(Node *node, std::vector<Node *> &children)
-	{
-		children.push_back(node);
-		for (auto &child : node->_children)
-		{
-			this->_getAllChildrenOfRecursion(child, children);
-		}
+		this->_isActiveInHierarchy = active;
 	}
 
 	void Node::destroyAllChildren()
 	{
-		auto childrenCopy = this->_children;
-		this->_children.clear(); // 先清空，防止递归调用时的修改
-		for (auto &child : childrenCopy)
+		// 销毁
+		for (size_t i = 0; i < this->_children.size(); i++)
 		{
-			child->destroy(); // 安全销毁
+			this->_children[i]->destroy();
 		}
 	}
 	void Node::destroy()
 	{
-		// 从父节点中移除-此时所有组件，包括子节点都置为未激活状态
-		this->removeFromParent();
-		// 销毁当前节点所有组件
-		for (auto &component : this->_components)
-		{
-			component->OnDestroy();
-			component->destroy();
-		}
-		this->_components.clear();
-		// 递归销毁所有子节点
-		this->destroyAllChildren();
-
+		this->setParent(nullptr);
+		NodeActivator::destroyNode(this);
+	}
+	void Node::_destroyAfter()
+	{
+		ObjectDatas::removeNode(this);
+		this->_isValid = false;
 		game->addNodeClearCaches(this);
+		this->_children.clear();
+		this->_components.clear();
 	}
 
 	/**
@@ -503,7 +463,7 @@ namespace Boo
 	/**
 	 * 获取所有组件
 	 */
-	std::vector<Component *> Node::getComponents()
+	std::vector<Component *> &Node::getComponents()
 	{
 		return this->_components;
 	}
@@ -520,60 +480,13 @@ namespace Boo
 		if (comp != this->_components.end())
 		{
 			this->_components.erase(comp);
-			component->setNodeActiveInHierarchy(false);
-		}
-	}
-	/**
-	 * 销毁指定组件
-	 */
-	void Node::destoryComponent(Component *component)
-	{
-		if (component == nullptr)
-		{
-			return;
-		}
-		auto comp = std::find(this->_components.begin(), this->_components.end(), component);
-		if (comp != this->_components.end())
-		{
-			this->_components.erase(comp);
-			component->setNodeActiveInHierarchy(false);
-			component->OnDestroy();
-			component->destroy();
+			component->_privateDestroy();
 		}
 	}
 
-	void Node::update(float dt)
-	{
-		// 更新组件
-		for (auto &component : this->_components)
-		{
-			if (!component->isEnabledInHierarchy())
-				continue;
-			component->Update(dt);
-		}
-		// 更新子节点
-		for (auto &child : this->_children)
-		{
-			child->update(dt);
-		}
-	}
-	void Node::lateUpdate(float dt)
-	{
-		// 更新组件
-		for (auto &component : this->_components)
-		{
-			if (!component->isEnabledInHierarchy())
-				continue;
-			component->LateUpdate(dt);
-		}
-		for (auto &child : this->_children)
-		{
-			child->lateUpdate(dt);
-		}
-	}
 	void Node::clearNodeFrameFlag()
 	{
-		this->_frameTransformFlag = ENodeTransformFlag::NONE_FLAG;
+		this->_frameTransformFlag = static_cast<uint32_t>(ENodeTransformFlag::NONE_FLAG);
 		for (auto &child : this->_children)
 		{
 			child->clearNodeFrameFlag();
@@ -581,3 +494,39 @@ namespace Boo
 	}
 
 } // namespace Boo
+
+
+	// void Node::update(float dt)
+	// {
+	// 	// 更新组件
+	// 	std::vector<Component *> components = this->_components;
+	// 	for (auto &component : components)
+	// 	{
+	// 		if (!component->getEnabledInHierarchy())
+	// 			continue;
+	// 		component->Update(dt);
+	// 	}
+	// 	// 更新子节点
+	// 	std::vector<Node *> children = this->_children;
+	// 	for (auto &child : children)
+	// 	{
+	// 		child->update(dt);
+	// 	}
+	// }
+	// void Node::lateUpdate(float dt)
+	// {
+	// 	// 更新组件
+	// 	std::vector<Component *> components = this->_components;
+	// 	for (auto &component : components)
+	// 	{
+	// 		if (!component->getEnabledInHierarchy())
+	// 			continue;
+	// 		component->LateUpdate(dt);
+	// 	}
+	// 	// 更新子节点
+	// 	std::vector<Node *> children = this->_children;
+	// 	for (auto &child : children)
+	// 	{
+	// 		child->lateUpdate(dt);
+	// 	}
+	// }

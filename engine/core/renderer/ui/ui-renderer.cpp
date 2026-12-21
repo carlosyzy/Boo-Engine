@@ -12,7 +12,7 @@
 namespace Boo
 {
 
-	UIRenderer::UIRenderer(std::string name, Node *node, std::string uuid) : Component(name, node, uuid),
+	UIRenderer::UIRenderer(std::string name, Node *node, std::string uuid) : Renderer(name, node, uuid),
 																			 _uiViewMatrix(Mat4::identity())
 	{
 		this->_layer = EComponentLayer::Layer2D;
@@ -20,54 +20,33 @@ namespace Boo
 	}
 	void UIRenderer::OnAwake()
 	{
-		Component::OnAwake();
-	}
-	void UIRenderer::setProperty(json &data)
-	{
+		Renderer::OnAwake();
 	}
 	void UIRenderer::OnEnable()
 	{
-		Component::OnEnable();
+		Renderer::OnEnable();
 	}
 	void UIRenderer::Update(float deltaTime)
 	{
-		Component::Update(deltaTime);
+		Renderer::Update(deltaTime);
 	}
 	void UIRenderer::LateUpdate(float deltaTime)
 	{
-		Component::LateUpdate(deltaTime);
+		Renderer::LateUpdate(deltaTime);
 	}
-	bool UIRenderer::_canRenderer(Camera *camera)
-	{
-		if (camera == nullptr)
-		{
-			return false; // 相机为空
-		}
-		if (this->_node2D == nullptr)
-		{
-			return false; // 节点不是Node2D类型
-		}
-		if (this->_node2D->getSize().getHeight() <= 0 || this->_node2D->getSize().getWidth() <= 0)
-		{
-			return false; // 节点不可见
-		}
-		if (this->_node->getWorldScale().getX() <= 0 || this->_node->getWorldScale().getY() <= 0)
-		{
-			return false; // 节点不可见
-		}
-		return true;
-	}
+	
+
 	void UIRenderer::Render(Camera *camera)
 	{
+		
 	}
-
 	void UIRenderer::OnDisable()
 	{
 		Component::OnDisable();
 	}
-	void UIRenderer::destroy()
+	void UIRenderer::OnDestroy()
 	{
-		Component::destroy();
+		Component::OnDestroy();
 	}
 
 	UIRenderer::~UIRenderer()
